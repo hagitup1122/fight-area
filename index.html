@@ -1185,8 +1185,7 @@ function startHttpFallback(){
   try{
    const res=await fetch('https://ntfy.sh/'+httpTopic()+'/json?poll=1&since='+since);
    if(res.ok){
-    const txt=await res.text();const lines=txt.trim().split('
-');
+    const txt=await res.text();const lines=txt.trim().split('\n');
     for(const ln of lines){
      if(!ln)continue;const ev=JSON.parse(ln);if(ev.id)since=ev.id;
      if(ev.event==='message'&&ev.message){
