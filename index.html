@@ -643,7 +643,7 @@ function sndWallImpact(){mkNoise(.05,'bandpass',950,1.8,.20,0,320);mkOsc('triang
 let wp='knife',gun2=null,lw='knife',money=800,arm=0,ap=0,rn=0,ft=0,bm=false,pdead=0,mvT=0,vel=0,pvx=0,pvz=0,jumpBuf=0,gndT=0,ins=0,iw='',stg=0,land=0,bobP=0,bobA=0,bt=0,trig=false,cm,bnd=[-19,19,-6,6],bb=[-20,20,-50,8],sh=0,dT=0,py=0,groundY=0,vy=0,crT=0,rg=0,mode='range',cfg,goal=5,duel=null,hp=100,pw=0,bw=0,rt=0,matchOver=0,ads=0,gy=0,gx=0,ammo=30,reload=0,idx=0,last=-9,down=false,score=0,kills=0,hs=0,shots=0,hits=0,play=false,fb=false,yaw=0,pitch=0,mx=0,my=0,spread=0,gk=0,flt=0,spT=0,hitT,msgT,prevYaw=0;
 const keys={},ray=new THREE.Raycaster(),ov=$('ov');
 const DF={e:{react:.55,iv:.5,acc:.22,dmg:18,sp:2.5,pv:.45},m:{react:.35,iv:.32,acc:.38,dmg:24,sp:3.5,pv:.34},h:{react:.2,iv:.2,acc:.55,dmg:30,sp:4.5,pv:.27}};
-function newRound(){hist.length=0;rn++;if(mode!='range'&&mode!='net'&&rn==10){swp=1;money=800;lsP=0;lsE=0;gun2='pistol';wp='pistol';arm=0;ap=0;pdead=0;bots.forEach(b=>{if(b.tm){b.mn=800;b.w='pistol';b.ar=0;b.ap=0;b.v=''}})}if(pdead){gun2='pistol';arm=0;ap=0;wp='pistol';pdead=0}hp=100;pDropped=0;clearDrops();ammo=refill();reload=0;idx=0;triggerDraw(wp);ft=mode=='range'?0:8;bm=false;$('buy').style.display='none';{const _s=SPW(),sp=mode=='net'&&NT.team?[cm.s[4],cm.s[5]]:[_s[0],_s[1]];const fy0=getFloorY(sp[0],sp[1]);C.position.set(sp[0]+rnd(-2,2),1.6+fy0,sp[1]+rnd(-2,2));py=fy0;groundY=fy0;vy=0;pvx=0;pvz=0}yaw=(cm.yaw||0)+(mode=='net'&&NT.team?Math.PI:0)+(swp&&mode!='net'?Math.PI:0);prevYaw=yaw;pitch=0;gy=0;gx=0;if(mode!='range')teamReset();$('rd').textContent=rdTxt()}
+function newRound(){hist.length=0;rn++;if(mode!='range'&&mode!='net'&&rn==10){swp=1;money=800;lsP=0;lsE=0;gun2='pistol';wp='pistol';arm=0;ap=0;pdead=0;bots.forEach(b=>{if(b.tm){b.mn=800;b.w='pistol';b.ar=0;b.ap=0;b.v=''}})}if(pdead){gun2='pistol';arm=0;ap=0;wp='pistol';pdead=0}hp=100;pDropped=0;clearDrops();ammo=refill();reload=0;idx=0;triggerDraw(wp);ft=mode=='range'?0:8;bm=false;$('buy').style.display='none';{const _s=SPW(),sp=mode=='net'&&NT.team?[cm.s[4],cm.s[5]]:[_s[0],_s[1]];const fy0=getFloorY(sp[0],sp[1]);C.position.set(sp[0]+rnd(-2,2),1.6+fy0,sp[1]+rnd(-2,2));py=fy0;groundY=fy0;vy=0;pvx=0;pvz=0}yaw=(cm.yaw||0)+(mode=='net'&&NT.team?Math.PI:0)+(swp&&mode!='net'?Math.PI:0);prevYaw=yaw;pitch=0;gy=0;gx=0;if(mode!='range')teamReset();if(mode=='net'){NT.hqList=[];bots.forEach(b=>{if(b.rp){b.dying=0;b.visible=true;b.scale.setScalar(1);b.hp=100;b._predKill=0;b._roundGrace=Date.now()+1500;const q=NT.peers[b.pid];if(q&&q.rn<rn){q.hp=100;q.al=1}}});sendMyPresence();sendFastP2P()}$('rd').textContent=rdTxt()}
 function setup(){mode=$('md').value;cfg=DF[$('df').value];goal=+$('gl').value;bots.slice().forEach(rmBot);duel=null;clearDrops();pDropped=0;setPistolSkin(CFG.pistol==='glock'?'glock':'usp');buildMap(mode=='net'?(NT.map||$('mp').value||'ar'):(mode=='range'&&$('mp').value=='ar'?'ra':$('mp').value));
  score=0;kills=0;hs=0;shots=0;hits=0;hist.length=0;money=800;swp=0;lsP=0;lsE=0;arm=0;ap=0;rn=0;pdead=0;ft=0;bm=false;$('buy').style.display='none';gun2=mode=='range'?'rifle':'pistol';wp=gun2||'knife';lw='knife';ammo=refill();reload=0;idx=0;pw=0;bw=0;rt=0;matchOver=0;hp=100;const fy0=getFloorY(cm.s[0],cm.s[1]);C.position.set(cm.s[0],1.6+fy0,cm.s[1]);py=fy0;groundY=fy0;vy=0;pvx=0;pvz=0;yaw=cm.yaw||0;prevYaw=yaw;pitch=0;
  const d=mode!='range';$('rd').style.display=d?'block':'none';$('hpw').style.display=d?'block':'none';$('rd').textContent=rdTxt();$('ttl').textContent='TRƯỜNG BẮN AK-47';
@@ -809,7 +809,7 @@ function foes(b){const r=[];if(b.tm==1&&hp>0)r.push(PL);bots.forEach(o=>{if(o.tm
 function fpos(f){return f.isP?C.position:f.position}
 function tp(f){return f.isP?C.position.clone().add(new THREE.Vector3(0,-.25,0)):new THREE.Vector3(f.position.x,1.25+f.y,f.position.z)}
 function feed(a,v){const e=document.createElement('div');e.className='kf';e.textContent=a+'  ➜  '+v;$('kf').appendChild(e);setTimeout(()=>e.remove(),4000)}
-function teamCheck(){if(rt>0)return;const en=bots.filter(o=>o.tm==1&&o.dying==0).length,al=(hp>0?1:0)+bots.filter(o=>o.tm==2&&o.dying==0).length;if(!en)roundEnd(1);else if(!al)roundEnd(0)}
+function teamCheck(){if(rt>0)return;if(mode=='net'){const rBots=bots.filter(o=>o.rp);if(!rBots.length)return;if(rBots.some(o=>{const q=NT.peers[o.pid];return !q||q.ig!=1||(q.rn!=null&&q.rn<rn)||(o._roundGrace&&Date.now()<o._roundGrace)}))return}const en=bots.filter(o=>o.tm==1&&o.dying==0).length,al=(hp>0?1:0)+bots.filter(o=>o.tm==2&&o.dying==0).length;if(!en)roundEnd(1);else if(!al)roundEnd(0)}
 function killBot(b,a,k){if(k)k.mn=Math.min(16000,(k.mn||0)+KR(k.w));b.dying=.25;feed(a,b.nm);const kp=b.position.clone();kp.y+=1.2;burst(kp,24,0xff4655,5.5,.8);ringFx(kp,3,.4,b.tm==1?0xff4655:0x4fd5ff);teamCheck()}
 function hurt(d,a,hd,ak){if(arm>0){const raw=d;d=(ak&&hd)?100:Math.round(d*(1-.05*arm));ap=hd?0:ap-raw;if(ap<=0){ap=0;arm=0}}hp-=d;pdead=hp<=0?1:pdead;if(hp<=0&&!pDropped){pDropped=1;dropFromPlayer()}const e=$('dmg');e.style.opacity=1;setTimeout(()=>e.style.opacity=0,120);if(hp<=0){NT.ds++;NT.kn=a;feed(a,'Bạn');sndHurt(1);teamCheck()}else{sndHurt(0);sh=1}}
 let drawT=0,drawDur=0,drawW='';
@@ -966,7 +966,7 @@ function tbot(tm,x,z){const g=new THREE.Group(),E=tm==1,Mt=k=>new THREE.MeshLamb
 function mkTeam(){if(mode=='net')return;const ne=mode=='team'?2:1,s=cm.s;for(let i=0;i<ne;i++)tbot(1,s[4+i*2],s[5+i*2]);if(mode=='team')tbot(2,s[2],s[3])}
 const NT={
  client:null,code:'',host:0,team:0,N:2,on:0,ep:0,lep:0,sq:0,
- sh:[0,0,0,0,0,0],ht:[0,0,0,0],hq:0,ds:0,kn:'',
+ sh:[0,0,0,0,0,0],ht:[0,0,0,0],hq:0,hqList:[],ds:0,kn:'',
  me:'p_'+Math.random().toString(36).slice(2,10),
  peers:{},seen:{},acc:0,hb:0,ab:0,name:'',timer:null,pollTimer:null,
  httpMode:0,bc:null,pktSeq:0,rtc:{},dc:{},lastSent:'',lastMoveT:0,map:null
@@ -1059,18 +1059,23 @@ function handleFastState(id,a){
  const dtNet=prev._rx?cl((now-prev._rx)/1000,0.016,0.35):0.03;
  const nx=a[1],ny=a[2],nz=a[3];
  if(prev.x!=null&&Math.hypot(nx-prev.x,nz-prev.z)<6){
-  prev._vx=(prev._vx||0)*0.3+((nx-prev.x)/dtNet)*0.7;
-  prev._vz=(prev._vz||0)*0.3+((nz-prev.z)/dtNet)*0.7;
+  prev._vx=(prev._vx||0)*0.35+((nx-prev.x)/dtNet)*0.65;
+  prev._vz=(prev._vz||0)*0.35+((nz-prev.z)/dtNet)*0.65;
  }else{prev._vx=0;prev._vz=0}
  prev.ps=seq;prev._rx=now;
  prev.x=nx;prev.y=ny;prev.z=nz;
  prev.vx=a[4];prev.vz=a[5];
- prev.yw=a[6];prev.cr=a[7];prev.hp=a[8];prev.al=a[8]>0?1:0;
+ prev.yw=a[6];prev.cr=a[7];
+ const pktRn=a[15];
+ if(!(NT.on&&pktRn!=null&&pktRn<rn)){
+  prev.hp=a[8];prev.al=a[8]>0?1:0;
+ }
  prev.w=a[9]==='m4'?'rifle':a[9];prev.v=a[9]==='m4'?1:0;
  prev.sq=a[10];if(a[11])prev.sh=a[11];
  if(a[12])prev.ht=a[12];
+ if(Array.isArray(a[18])&&a[18].length)prev.hqList=a[18];
  prev.ds=a[13];if(a[14])prev.kn=a[14];
- prev.rn=a[15];prev.fz=a[16];prev.rv=a[17];
+ prev.rn=pktRn;prev.fz=a[16];prev.rv=a[17];
  NT.seen[id]=now;
 }
 
@@ -1105,7 +1110,7 @@ function handleNetPacket(topic,data){
    data._vz=(prev._vz||0)*0.3+rawVz*0.7;
   }else{data._vx=0;data._vz=0}
  }else{data._vx=0;data._vz=0}
- NT.peers[id]=data;NT.seen[id]=now;
+ if(NT.on&&data.rn!=null&&data.rn<rn){data.hp=100;data.al=1}NT.peers[id]=data;NT.seen[id]=now;
  if(!NT.host&&!NT.ab&&Object.keys(NT.peers).length>=1){
   NT.ab=1;const cc=[0,0];for(const k in NT.peers)cc[NT.peers[k].t?1:0]++;
   NT.team=cc[0]<=cc[1]?0:1;sendMyPresence();
@@ -1118,13 +1123,17 @@ function sendFastP2P(){
  const peers=Object.keys(NT.peers);
  if(!peers.length)return;
  NT.pktSeq=(NT.pktSeq+1)%100000;
+ const now=Date.now();
+ NT.hqList=NT.hqList.filter(x=>now-x[4]<1500).slice(-12);
+ const hqOut=NT.hqList.map(x=>[x[0],x[1],x[2],x[3],x[5]||rn]);
  const arr=[
   NT.pktSeq,
   +C.position.x.toFixed(2),+py.toFixed(2),+C.position.z.toFixed(2),
   +pvx.toFixed(2),+pvz.toFixed(2),+yaw.toFixed(3),
   crT>.5?1:0,Math.max(0,Math.round(hp)),wp,
   NT.sq,NT.sh,NT.ht,NT.ds,NT.kn,
-  rn,+Math.max(0,ft).toFixed(2),+Math.max(0,rt).toFixed(2)
+  rn,+Math.max(0,ft).toFixed(2),+Math.max(0,rt).toFixed(2),
+  hqOut
  ];
  const raw=JSON.stringify(arr);
  let allP2P=true;
@@ -1133,7 +1142,7 @@ function sendFastP2P(){
   if(dc&&dc.readyState==='open'){try{dc.send(raw)}catch(e){allP2P=false}}
   else allP2P=false;
  }
- if(!allP2P)sendMyPresence();
+ if(!allP2P)sendMyPresence({hqList:hqOut});
 }
 
 function sendMyPresence(extra){
@@ -1282,12 +1291,12 @@ function syncP(){
 
 function deathFx(b){const kp=b.position.clone();kp.y+=1.2;burst(kp,24,0xff4655,5.5,.8);ringFx(kp,3,.4,b.tm==1?0xff4655:0x4fd5ff)}
 function netShot(a,e){if(!NT.on)return;NT.sh=[a.x,a.y,a.z,e.x,e.y,e.z].map(v=>+v.toFixed(1));NT.sq++;sendFastP2P()}
-function netHit(b,d,h){if(!NT.on)return;NT.ht=[b.pid,Math.round(d),h?1:0,++NT.hq];sendFastP2P()}
+function netHit(b,d,h){if(!NT.on)return;const item=[b.pid,Math.round(d),h?1:0,++NT.hq,Date.now(),rn];NT.ht=[item[0],item[1],item[2],item[3]];NT.hqList.push(item);if(NT.hqList.length>12)NT.hqList.shift();sendFastP2P()}
 
 function netStep(b,dt){
  const q=NT.peers[b.pid];if(!q||q.x==null)return;
  const isP2P=NT.dc[b.pid]&&NT.dc[b.pid].readyState==='open';
- const maxAge=isP2P?0.12:0.28;
+ const maxAge=isP2P?0.10:0.18;
  const age=cl((Date.now()-(q._rx||Date.now()))/1000,0,maxAge);
  const estVx=q.vx!=null?q.vx:(q._vx||0);
  const estVz=q.vz!=null?q.vz:(q._vz||0);
@@ -1298,20 +1307,29 @@ function netStep(b,dt){
  if(distErr>5.0){
   b.position.x=tx;b.position.z=tz;
  }else{
-  const k=1-Math.exp(-dt*(isP2P?38:28));
+  const k=1-Math.exp(-dt*(isP2P?24:16));
   b.position.x+=(tx-b.position.x)*k;
   b.position.z+=(tz-b.position.z)*k;
  }
- b.y+=((q.y||0)-b.y)*(1-Math.exp(-dt*24));
+ b.y+=((q.y||0)-b.y)*(1-Math.exp(-dt*18));
  b.gy=getFloorY(b.position.x,b.position.z);
  b.position.y=b.y;
  const targetYaw=(q.yw||0)+Math.PI;
  let diffYaw=targetYaw-b.rotation.y;
  while(diffYaw>Math.PI)diffYaw-=Math.PI*2;
  while(diffYaw<-Math.PI)diffYaw+=Math.PI*2;
- b.rotation.y+=diffYaw*(1-Math.exp(-dt*32));
- b.w=q.w||'pistol';b.v=q.v?'m4':'';b.hk=q.w=='knife';b.cr=q.cr||0;b.hp=q.hp==null?100:q.hp;
- if(q.al===0){
+ b.rotation.y+=diffYaw*(1-Math.exp(-dt*22));
+ b.w=q.w||'pistol';b.v=q.v?'m4':'';b.hk=q.w=='knife';b.cr=q.cr||0;
+ const stalePrevRound=(q.rn!=null&&q.rn<rn);
+ const remoteHp=stalePrevRound?100:(q.hp==null?100:q.hp);
+ if(b._predKill&&Date.now()-b._predKill<1100&&remoteHp>0){
+  b.hp=0;
+ }else{
+  b._predKill=0;
+  b.hp=remoteHp;
+ }
+ const isDead=(!stalePrevRound&&q.al===0)||b.hp<=0;
+ if(isDead){
   if(!b.dying){b.dying=.25;deathFx(b)}
   if(b.dying>0&&b.dying<9){b.dying-=dt;b.scale.setScalar(Math.max(b.dying*4,.01));if(b.dying<=0){b.dying=9;b.visible=false}}
  }else if(b.dying){b.dying=0;b.visible=true;b.scale.setScalar(1)}
@@ -1323,7 +1341,18 @@ function netStep(b,dt){
   }
   b.lsq=q.sq;
  }
- if(q.ht&&q.ht[3]!==b.lht){if(b.lht!=null&&q.ht[0]==NT.me&&hp>0){NT.kn=b.nm;hurt(q.ht[1],b.nm,q.ht[2])}b.lht=q.ht[3]}
+ const hitsIn=(Array.isArray(q.hqList)&&q.hqList.length)?q.hqList:(q.ht&&q.ht[3]?[q.ht]:[]);
+ if(b.lht==null){
+  b.lht=hitsIn.length?hitsIn[hitsIn.length-1][3]:0;
+ }else{
+  for(const ev of hitsIn){
+   if(ev[3]>b.lht){
+    b.lht=ev[3];
+    const hitRn=ev[4];
+    if(ev[0]==NT.me&&hp>0&&ft<=0&&rt<=0&&(hitRn==null||hitRn===rn)){NT.kn=b.nm;hurt(ev[1],b.nm,ev[2])}
+   }
+  }
+ }
  if(q.ds!==b.lds){if(b.lds!=null&&q.ds>b.lds)feed(String(q.kn||'?').slice(0,14),b.nm);b.lds=q.ds}
  b.nm=String(q.n||b.nm).slice(0,14);
 }
@@ -1333,7 +1362,11 @@ function netSyncClock(){
  let q=null;for(const id in NT.peers){const p=NT.peers[id];if(p&&p.h==1&&p.ig==1){q=p;break}}
  if(!q||q.rn==null||q._rx==null)return;
  const age=Math.min(.3,(Date.now()-q._rx)/1000);
- if(q.rn>rn&&rt>0){rt=0;return}
+ if(q.rn>rn){
+  if(rt>0){rt=0}
+  else if(rn>0&&!matchOver){newRound()}
+  return;
+ }
  if(q.rn!==rn)return;
  if(q.fz!=null){
   const tg=Math.max(0,q.fz-age);
@@ -1521,7 +1554,7 @@ function shoot(now){
  if(!K){tracer(mz,end,0xffe27a,SN?.03:.016);netShot(mz,end)}
  if(h){const o=h.object,b=o.userData.bot;
   if(b){if(!K)hits++;let real=0;const head=o.userData.part=='head',dmg=K?45:SN?(head?300:o.userData.part=='leg'?75:150):PS?(PSKIN==='glock'?(head?80:14):(head?60:10)):M4?(head?90:13):head?110:15;{const hadAr=b.ar,red=SN?0:(b.ar||0)*.05;if(b.ar&&!SN){b.ap=head?0:(b.ap||0)-dmg;if(b.ap<=0){b.ar=0;b.ap=0}}real=Math.round(((head&&hadAr&&!M4&&!PS&&!SN&&!K)?100:dmg*(1-red))*wb);b.hp-=real}if(b.tm&&b.hp>0)hitReact(b);if(b.rp)netHit(b,dmg*wb,head);popDmg(h.point,head?'★ '+real:real,head?'#ffd84a':'#fff');burst(h.point,head?10:6,head?0xffd84a:0xff4655,3,.45,h.face.normal.clone().transformDirection(o.matrixWorld));if(K)sndKnife(true);else sndHitMarker(head);
-   if(b.hp<=0){b.dying=.25;kills++;if(mode!='range'&&(b.tm||b.duel))money=Math.min(16000,money+KR(wp));const kp=b.position.clone();kp.y+=(b.duel||b.tm)?1.2:0;burst(kp,24,0xff4655,5.5,.8);ringFx(kp,3,.4,0xff4655);tone(700,.08,.14);setTimeout(()=>tone(1100,.14,.14),70);score+=head?150:100;if(head){hs++;msg((b.duel||b.tm)?'HEADSHOT':'BULLSEYE')}flash(0,1,1);if(b.duel)roundEnd(1);if(b.tm&&!b.rp){feed('Bạn',b.nm);teamCheck()}}else{score+=10;flash(0,head)}}
+   if(b.hp<=0){if(b.rp)b._predKill=Date.now();b.dying=.25;kills++;if(mode!='range'&&(b.tm||b.duel))money=Math.min(16000,money+KR(wp));const kp=b.position.clone();kp.y+=(b.duel||b.tm)?1.2:0;burst(kp,24,0xff4655,5.5,.8);ringFx(kp,3,.4,0xff4655);tone(700,.08,.14);setTimeout(()=>tone(1100,.14,.14),70);score+=head?150:100;if(head){hs++;msg((b.duel||b.tm)?'HEADSHOT':'BULLSEYE')}flash(0,1,1);if(b.duel)roundEnd(1);if(b.tm&&!b.rp){feed('Bạn',b.nm);teamCheck()}}else{score+=10;flash(0,head)}}
   else if(!K){const n=h.face.normal.clone().transformDirection(o.matrixWorld),d=new THREE.Mesh(new THREE.CircleGeometry(.07,6),new THREE.MeshBasicMaterial({color:0x000000}));
    burst(h.point,4,0xffd27a,2.6,.3,n);sndWallImpact();if(SN){bulletHole(h.point,n,.34,25)}else{d.position.copy(h.point).addScaledVector(n,.02);d.lookAt(h.point.clone().add(n));d.t=4;S.add(d);fx.push(d);dcl.push(d);if(dcl.length>40){const o2=dcl.shift();o2.t=0}}}}
  if(SN){pk[2]+=rnd(-.022,.022);pk[0]+=.030;const wasAds=ads;ads=0;if(CFG.reZoom&&wasAds)setTimeout(()=>{if(wp==='sniper'&&!reload&&wasAds&&CFG.reZoom)ads=wasAds},1420)}else if(PS){const jj=Math.min(j,29),GK=PSKIN==='glock'?1.9:1;pk[2]+=rnd(-.008,.008)*GK;pitch+=(jj<2?.018:.0075*Math.cos(jj*1.2))*GK;yaw+=(RH2[jj]*.55+.0036*Math.sin(jj*2.3+.8))*GK}else if(!K){const jj=Math.min(j,29),rk=(crT>.5?.85:1)*(j>i?1.25:1),PAT=M4?RC_M4P:RC_AKP,ci=Math.min(jj,PAT.length-1),n1=Math.min(ci+1,PAT.length-1);if(i===0){RCK=rnd(.85,1.2);RCJ[0]=0;RCJ[1]=0}const gr=n1/(PAT.length-1),am=M4?.1+.35*gr:.12+.6*gr,jx=rnd(-1,1)*am*1.2,jy=rnd(-1,1)*am*.8,dx=(PAT[n1][0]-PAT[ci][0])*RCK+(jx-RCJ[0]),dy=PAT[n1][1]-PAT[ci][1]+(jy-RCJ[1]);RCJ[0]=jx;RCJ[1]=jy;pk[2]+=rnd(-.012,.012)*rk*(M4?.7:1.2);pitch+=dy*.0174533*rk;yaw-=dx*.0174533*rk}
