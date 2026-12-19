@@ -1086,9 +1086,9 @@ const NT={
  me:'p_'+Math.random().toString(36).slice(2,10),
  peers:{},seen:{},acc:0,hb:0,ab:0,name:'',timer:null,pollTimer:null,
  httpMode:0,bc:null,pktSeq:0,rtc:{},dc:{},lastSent:'',lastMoveT:0,map:null,
- evs:[],eid:0,rxe:{},R:null,goal:10,seenHost:0,sawLobby:0,endRn:0,lh:null,flush:0,hostLost:0
+ evs:[],eid:0,rxe:{},echo:{},dead:{},R:null,goal:10,seenHost:0,sawLobby:0,endRn:0,lh:null,flush:0,hostLost:0
 };
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker-cn.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081','wss://mqtt.eclipseprojects.io:443/mqtt'];
 const RTC_CFG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],iceCandidatePoolSize:4};
 
 function lobMsg(t){$('lm').textContent=t||''}
@@ -1141,20 +1141,26 @@ function initRTC(id,initiator){
 
 async function handleSignal(from,sig){
  if(!from||from===NT.me)return;
+ NT.cq=NT.cq||{};
+ const flush=async pc=>{const q=NT.cq[from]||[];NT.cq[from]=[];for(const c of q){try{await pc.addIceCandidate(new RTCIceCandidate(c))}catch(e){}}};
  if(sig.sdp){
   if(sig.sdp.type==='offer'){
    closePeerRTC(from);
    initRTC(from,false);
    const pc=NT.rtc[from];
    await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+   await flush(pc);
    const ans=await pc.createAnswer();
    await pc.setLocalDescription(ans);
    sendSignal(from,{sdp:pc.localDescription});
   }else if(sig.sdp.type==='answer'&&NT.rtc[from]){
    await NT.rtc[from].setRemoteDescription(new RTCSessionDescription(sig.sdp));
+   await flush(NT.rtc[from]);
   }
- }else if(sig.cand&&NT.rtc[from]){
-  try{await NT.rtc[from].addIceCandidate(new RTCIceCandidate(sig.cand))}catch(e){}
+ }else if(sig.cand){
+  const pc=NT.rtc[from];
+  if(pc&&pc.remoteDescription){try{await pc.addIceCandidate(new RTCIceCandidate(sig.cand))}catch(e){}}
+  else (NT.cq[from]=NT.cq[from]||[]).push(sig.cand);
  }
 }
 
@@ -1188,6 +1194,8 @@ function handleFastState(id,a){
  if(a[12])prev.ht=a[12];
  prev.ds=a[13];if(a[14])prev.kn=a[14];
  prev.rn=a[15];prev.fz=a[16];prev.rv=a[17];prev.ts=a[19];pushSnap(prev,now);
+ NT.echo[id]=[a[19],performance.now()];
+ {const ee=a[24]&&a[24][NT.me];if(ee){const r=performance.now()-ee[0]-ee[1];if(r>0&&r<3000)prev.rtt=prev.rtt?prev.rtt*.8+r*.2:r}}
  NT.seen[id]=now;
  if(a[21]||a[22]||a[23])ingestNet(id,prev,a[21],a[22],a[23]);
 }
@@ -1257,19 +1265,21 @@ function netEv(id,q,e){
  if(e.k==='h'){
   if(e.to===NT.me&&hp>0&&e.r===rn&&ft<=0&&rt<=0){NT.lh={id,n:String(q.n||'?').slice(0,14),w:e.w};hurt(e.d,NT.lh.n,e.hd,e.ak)}
  }else if(e.k==='d'){
+  if(NT.host){NT.dead=NT.dead||{};NT.dead[id]=1}
   feed(String(e.bn||'?').slice(0,14),String(e.vn||'?').slice(0,14));
   if(e.by===NT.me&&e.r===rn){kills++;money=Math.min(16000,money+(typeof KR==='function'?KR(e.w||'rifle'):300))}
  }else if(e.k==='t'){if(e.r===rn)tinBreak(e.id,true)}
 }
 function netDeath(a){
- const lh=NT.lh||{};
+ const lh=NT.lh||{};if(NT.host){NT.dead=NT.dead||{};NT.dead[NT.me]=1}
  netEvent({k:'d',by:lh.id||'',bn:lh.n||a,vn:NT.name,w:lh.w||'rifle'});
  feed(String(lh.n||a).slice(0,14),'Bạn');sendFastP2P();
 }
 
+function echoMap(){const o={},n=performance.now();for(const id in NT.echo)o[id]=[NT.echo[id][0],Math.round(n-NT.echo[id][1])];return o}
 function netPacket(){
  NT.pktSeq=(NT.pktSeq+1)%100000;
- return [NT.pktSeq,+C.position.x.toFixed(2),+py.toFixed(2),+C.position.z.toFixed(2),+pvx.toFixed(2),+pvz.toFixed(2),+yaw.toFixed(3),crT>.5?1:0,Math.max(0,Math.round(hp)),wp,NT.sq,NT.sh,0,0,'',rn,+Math.max(0,ft).toFixed(2),+Math.max(0,rt).toFixed(2),0,Math.round(performance.now()),0,evFor(),NT.rxe,NT.host?NT.R:0];
+ return [NT.pktSeq,+C.position.x.toFixed(2),+py.toFixed(2),+C.position.z.toFixed(2),+pvx.toFixed(2),+pvz.toFixed(2),+yaw.toFixed(3),crT>.5?1:0,Math.max(0,Math.round(hp)),wp,NT.sq,NT.sh,0,0,'',rn,+Math.max(0,ft).toFixed(2),+Math.max(0,rt).toFixed(2),0,Math.round(performance.now()),0,evFor(),NT.rxe,NT.host?NT.R:0,echoMap()];
 }
 function sendFastP2P(){
  if(!NT.on)return;
@@ -1406,9 +1416,11 @@ function startHttpFallback(){
  },NT.on?100:600);
 }
 
-function netJoin(code,host,bIdx=0){
+function netJoin(code,host,bIdx=-1){
  code=(code||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,6);
  if(code.length<3){lobMsg('Nhập mã phòng 3-6 ký tự');return}
+ if(bIdx<0){const d='abcde'.indexOf(code[0]);bIdx=d>=0?d:0}
+ NT.bIdx=bIdx;
  netLeave();
  NT.code=code;NT.host=host?1:0;NT.team=0;NT.ab=host?1:0;NT.lep=0;NT.ep=0;NT.map=host?($('onMap')?$('onMap').value:'ar'):null;NT.seenHost=0;NT.sawLobby=0;if(host){NT.N=+($('ns')?$('ns').value:2)||2;NT.goal=+($('og')?$('og').value:10)||10}
  NT.name=($('nn').value||'Player').slice(0,14);
@@ -1459,8 +1471,17 @@ function netJoin(code,host,bIdx=0){
  });
 }
 
+function netCreate(){
+ const mk=i=>'abcde'[i]+Math.random().toString(36).slice(2,6);
+ if(typeof mqtt=='undefined'){NT.N=2;NT.goal=10;netJoin(mk(0),1);return}
+ lobMsg('Đang chọn máy chủ nhanh nhất...');
+ let done=false;const probes=[];
+ const finish=i=>{if(done)return;done=true;probes.forEach(c=>{try{c.end(true)}catch(e){}});NT.N=2;NT.goal=10;netJoin(mk(i),1)};
+ BROKERS.forEach((u,i)=>{try{const c=mqtt.connect(u,{clientId:'probe_'+NT.me+'_'+i,clean:true,connectTimeout:4000,reconnectPeriod:0});probes.push(c);c.on('connect',()=>finish(i));c.on('error',()=>{})}catch(e){}});
+ setTimeout(()=>finish(0),4500);
+}
 function netStart(){
- NT.on=1;NT.sq=0;NT.rxe={};NT.evs=[];NT.eid=0;NT.R=null;NT.endRn=0;NT.lh=null;NT.hostLost=0;
+ NT.on=1;NT.sq=0;NT.rxe={};NT.evs=[];NT.eid=0;NT.R=null;NT.endRn=0;NT.lh=null;NT.hostLost=0;NT.dead={};NT.echo={};
  $('md').value='net';
  setup();
  if(NT.host)NT.R={rn:rn,ph:'frz',f:+ft.toFixed(2),te:0,sa:0,sb:0,w:-1,mo:0};
@@ -1469,12 +1490,15 @@ function netStart(){
 }
 function aliveCount(){
  const c=[0,0],now=Date.now();
- if(hp>0)c[NT.team?1:0]++;
+ const dd=NT.dead||{};
+ if(hp>0&&!dd[NT.me])c[NT.team?1:0]++;
  for(const id in NT.peers){
   const q=NT.peers[id];if(!q||q.ig!=1||q.t==null)continue;
   if(now-(NT.seen[id]||0)>10000)continue;
-  if(q.rn!==rn||q.al!==0)c[q.t?1:0]++;
+  if(q.rn===rn&&q.al===0)dd[id]=1;
+  if(!dd[id])c[q.t?1:0]++;
  }
+ NT.dead=dd;
  return c;
 }
 function netApplyEnd(rs){
@@ -1498,7 +1522,7 @@ function netRound(rs){
 }
 function hostTick(dt){
  const rs=NT.R;if(!rs)return;
- rs.rn=rn;
+ rs.rn=rn;rs.d=Object.keys(NT.dead||{});
  if(rs.ph==='frz'){rs.f=+Math.max(0,ft).toFixed(2);if(ft<=0){rs.ph='live';rs.f=0}}
  else if(rs.ph==='live'){
   const c=aliveCount();
@@ -1513,7 +1537,7 @@ function hostTick(dt){
   if(rs.te<=0){
    rt=0;
    if(rs.mo){rs.ph='over';NT.flush=1;sendFastP2P();sendMyPresence();netMatchLeave()}
-   else{newRound();rs.rn=rn;rs.ph='frz';rs.f=+ft.toFixed(2);rs.te=0;rs.w=-1;NT.flush=1}
+   else{newRound();NT.dead={};rs.d=[];rs.rn=rn;rs.ph='frz';rs.f=+ft.toFixed(2);rs.te=0;rs.w=-1;NT.flush=1}
   }
  }
  if(rs.ph!=='over'){pw=NT.team?rs.sb:rs.sa;bw=NT.team?rs.sa:rs.sb}
@@ -1550,7 +1574,7 @@ function netStep(b,dt){
  const isP2P=NT.dc[b.pid]&&NT.dc[b.pid].readyState==='open',sn=q.sn,nowMs=Date.now();
  let px,pz,pyy,pyaw,used=false;
  if(sn&&sn.length>=2&&q.ts!=null){
-  const rd=q.ia!=null?cl(q.ia*1.5+(q.jt||0)*2.5,isP2P?45:75,isP2P?140:240):(isP2P?60:110),rtm=nowMs-rd;
+  const rd=q.ia!=null?cl(q.ia*1.5+(q.jt||0)*2.2,isP2P?40:60,isP2P?130:170):(isP2P?60:110),rtm=nowMs-rd;
   let a=null,c=null;
   for(let k=sn.length-2;k>=0;k--){if(sn[k].t<=rtm){a=sn[k];c=sn[k+1];break}}
   if(!a){a=sn[0];px=a.x;pz=a.z;pyy=a.y;pyaw=a.yw}
@@ -1583,7 +1607,8 @@ function netStep(b,dt){
  let pd=0;for(const p of b.pend)pd+=p.d;
  const ehp=(q.hp==null?100:q.hp)-pd;
  b.w=q.w||'pistol';b.v=q.v?'m4':'';b.hk=q.w=='knife';b.cr=q.cr||0;b.hp=Math.max(0,Math.round(ehp));
- if(q.al===0||ehp<=0){
+ const hd=(NT.R&&NT.R.rn===rn&&NT.R.d&&NT.R.d.indexOf(b.pid)>=0)||(NT.host&&NT.dead&&NT.dead[b.pid]);
+ if(q.al===0||ehp<=0||hd){
   if(!b.dying){b.dying=9;deathFx(b);b.fall=0;if(HITD&&Date.now()-HITD.t<900)setKnock(b,HITD)}
   corpseStep(b,dt);
  }else if(b.dying){b.dying=0;b.visible=true;b.scale.setScalar(1);b.rotation.x=0;b.fall=0;b.tos=0;rgReset(b)}
@@ -2220,7 +2245,7 @@ function netUI(){
  const sync=()=>{ov.classList.toggle('net',md.value==='net');if(md.value!=='net')prev=md.value};
  md.addEventListener('change',sync);sync();
  $('onBack').onclick=e=>{e.stopPropagation();netLeave();lobView();md.value=prev||'range';md.dispatchEvent(new Event('change'))};
- $('nc').onclick=()=>{NT.N=2;NT.goal=10;netJoin(Math.random().toString(36).slice(2,7),1)};
+ $('nc').onclick=netCreate;
  $('nj').onclick=()=>netJoin($('rc').value,0);
  $('t0').onclick=()=>netTeam(0);$('t1').onclick=()=>netTeam(1);
  $('ns2').onclick=netHostStart;
@@ -2230,6 +2255,22 @@ function netUI(){
   sendMyPresence();lobRender()};
  $('onMap').onchange=hostSet;$('ns').onchange=hostSet;$('og').onchange=hostSet;
 }
+
+// ===== GIỮ KẾT NỐI + THÔNG TIN MẠNG =====
+setInterval(()=>{if(isNetReady())sendMyPresence()},1000);
+(function(){
+ const el=document.createElement('div');el.id='netinfo';
+ el.style.cssText='position:fixed;left:10px;bottom:8px;z-index:5;font:600 11px/1.3 system-ui,sans-serif;color:#cfe3ff;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:3px;pointer-events:none;display:none';
+ document.body.appendChild(el);
+ setInterval(()=>{
+  if(!NT.on||mode!='net'){el.style.display='none';return}
+  const ids=Object.keys(NT.peers).filter(i=>NT.peers[i].ig==1);
+  let p2p=0,rt_=0,n=0;ids.forEach(i=>{if(NT.dc[i]&&NT.dc[i].readyState==='open')p2p++;if(NT.peers[i].rtt){rt_+=NT.peers[i].rtt;n++}});
+  const bk=(BROKERS[NT.bIdx||0]||'').replace(/^wss:\/\//,'').split(':')[0];
+  el.textContent=(ids.length&&p2p===ids.length?'⚡ P2P':'☁ '+bk)+' · ping '+(n?Math.round(rt_/n)+'ms':'...')+' · hiệp '+rn+(NT.host?' · chủ phòng':'');
+  el.style.display='block';
+ },500);
+})();
 let sbOn=false,sbSig='';
 function showPause(){const e=$('pause');if(e)e.style.display='flex'}
 function hidePause(){const e=$('pause');if(e)e.style.display='none'}
