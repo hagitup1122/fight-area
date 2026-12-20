@@ -1155,9 +1155,8 @@ const NT={
  httpMode:0,bc:null,pktSeq:0,rtc:{},dc:{},lastSent:'',lastMoveT:0,map:null,
  evs:[],eid:0,rxe:{},echo:{},dead:{},R:null,goal:10,seenHost:0,sawLobby:0,endRn:0,lh:null,flush:0,hostLost:0
 };
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker-cn.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081','wss://mqtt.eclipseprojects.io:443/mqtt'];
-const RTC_CFG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],iceCandidatePoolSize:4};
-
+const BROKERS=['wss://broker-cn.emqx.io:8084/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081','wss://mqtt.eclipseprojects.io:443/mqtt'];
+const RTC_CFG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],iceCandidatePoolSize:2};
 function lobMsg(t){$('lm').textContent=t||''}
 function roomTopic(sub){return 'vn-fps-cs16-room/'+NT.code+(sub?'/'+sub:'')}
 function httpTopic(){return 'vn_fps_cs16_v3_'+NT.code}
@@ -1545,7 +1544,7 @@ function netCreate(){
  let done=false;const probes=[];
  const finish=i=>{if(done)return;done=true;probes.forEach(c=>{try{c.end(true)}catch(e){}});NT.N=2;NT.goal=10;netJoin(mk(i),1)};
  BROKERS.forEach((u,i)=>{try{const c=mqtt.connect(u,{clientId:'probe_'+NT.me+'_'+i,clean:true,connectTimeout:4000,reconnectPeriod:0});probes.push(c);c.on('connect',()=>finish(i));c.on('error',()=>{})}catch(e){}});
- setTimeout(()=>finish(0),4500);
+ setTimeout(()=>finish(0),2000);
 }
 function netStart(){
  NT.on=1;NT.sq=0;NT.rxe={};NT.evs=[];NT.eid=0;NT.R=null;NT.endRn=0;NT.lh=null;NT.hostLost=0;NT.dead={};NT.echo={};
@@ -1641,13 +1640,13 @@ function netStep(b,dt){
  const isP2P=NT.dc[b.pid]&&NT.dc[b.pid].readyState==='open',sn=q.sn,nowMs=Date.now();
  let px,pz,pyy,pyaw,used=false;
  if(sn&&sn.length>=2&&q.ts!=null){
-  const rd=q.ia!=null?cl(q.ia*1.5+(q.jt||0)*2.2,isP2P?40:60,isP2P?130:170):(isP2P?60:110),rtm=nowMs-rd;
+  const rd=q.ia!=null?cl(q.ia*1.2+(q.jt||0)*1.5,isP2P?20:40,isP2P?70:110):(isP2P?35:70),rtm=nowMs-rd;
   let a=null,c=null;
   for(let k=sn.length-2;k>=0;k--){if(sn[k].t<=rtm){a=sn[k];c=sn[k+1];break}}
   if(!a){a=sn[0];px=a.x;pz=a.z;pyy=a.y;pyaw=a.yw}
   else{
    const u=c.t>a.t?(rtm-a.t)/(c.t-a.t):0;
-   if(u>1){const P2=sn[sn.length-2],L2=sn[sn.length-1],dtm=Math.max(1,L2.t-P2.t),ex=Math.min(rtm-L2.t,120);px=L2.x+(L2.x-P2.x)/dtm*ex;pz=L2.z+(L2.z-P2.z)/dtm*ex;pyy=L2.y;pyaw=L2.yw}
+   if(u>1){const P2=sn[sn.length-2],L2=sn[sn.length-1],dtm=Math.max(1,L2.t-P2.t),ex=Math.min(rtm-L2.t,60);px=L2.x+(L2.x-P2.x)/dtm*ex;pz=L2.z+(L2.z-P2.z)/dtm*ex;pyy=L2.y;pyaw=L2.yw}
    else{px=a.x+(c.x-a.x)*u;pz=a.z+(c.z-a.z)*u;pyy=a.y+(c.y-a.y)*u;pyaw=lerpAng(a.yw,c.yw,u)}
   }
   used=true;
@@ -1704,7 +1703,7 @@ function netTick(dt,now){
  if(NT.host)hostTick(dt);
  NT.acc+=dt;
  const hasP2P=Object.keys(NT.dc).some(k=>NT.dc[k]&&NT.dc[k].readyState==='open');
- const step=hasP2P?0.02:(NT.httpMode?0.11:0.033);
+ const step=hasP2P?0.025:(NT.httpMode?0.06:0.04);
  if(NT.acc<step&&!NT.flush)return;
  NT.acc=Math.min(Math.max(NT.acc-step,0),step);
  sendFastP2P();
