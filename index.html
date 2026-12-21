@@ -112,7 +112,7 @@ body.tc #ov{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 <script>(function(){function b(t){var d=document.getElementById("__err");if(!d){d=document.createElement("div");d.id="__err";d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#b00020;color:#fff;font:13px/1.4 system-ui;padding:8px 12px;white-space:pre-wrap";(document.body||document.documentElement).appendChild(d)}d.textContent+=t+"\n"}window.addEventListener("error",function(e){b("Lỗi: "+e.message+(e.lineno?" (dòng "+e.lineno+")":""))});window.addEventListener("load",function(){if(typeof THREE==="undefined")b("Không tải được Three.js từ cdnjs.cloudflare.com - cần internet để chơi.")});window.addEventListener("pointerlockerror",function(){b("Trình duyệt không cho khóa chuột (đang mở trong khung xem trước?). Hãy mở file trực tiếp bằng Chrome/Edge.")})})();</script>
 <script>
 const $=i=>document.getElementById(i),rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-const R=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance',stencil:false,depth:true,precision:'mediump'});
+const R=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance',stencil:false,depth:true,precision:'highp'});
 function applyGfx(q){
  const dpr=q==='ultra'?Math.min(devicePixelRatio,1.5):q==='high'?Math.min(devicePixelRatio,1.25):q==='low'?0.85:1.0;
  R.setPixelRatio(dpr);R.setSize(innerWidth,innerHeight);
@@ -172,7 +172,11 @@ function getFloorY(x,z,yy){
    cand(y);
   }
  }
- if(yy!=null)for(const q of PITS)if(x>=q.x1&&x<=q.x2&&z>=q.z1&&z<=q.z2)cand(q.y);
+ if(yy!=null){
+  for(const q of PITS)if(x>=q.x1&&x<=q.x2&&z>=q.z1&&z<=q.z2)cand(q.y);
+  // đỉnh các vật thể: chân đã lên gần/ trên đỉnh thì được đứng lên (không còn rơi xuyên vào trong)
+  for(const c of cols){const t=c[5];if(t==null||t>6||t<=.05||yy<t-.65)continue;if(Math.abs(x-c[0])<c[2]+.4&&Math.abs(z-c[1])<c[3]+.4)cand(t)}
+ }
  return best>-1e8?best:(low<1e8?low:0);
 }
 const TIN=[],navExtra=[],HOLES=[],PITS=[];
@@ -258,7 +262,7 @@ function flushDecor(){
  if(!DB.P.length)return;
  const g=new THREE.BufferGeometry();
  g.setAttribute('position',new THREE.Float32BufferAttribute(DB.P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(DB.N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(DB.C,3));
- const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));m.matrixAutoUpdate=false;m.frustumCulled=false;S.add(m);mo.push(m);
+ const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1.5,polygonOffsetUnits:-2}));m.matrixAutoUpdate=false;m.frustumCulled=false;S.add(m);mo.push(m);
  DB.P=[];DB.N=[];DB.C=[];
 }
 function hallMap(m){
@@ -281,7 +285,7 @@ function hallMap(m){
   let r1=r;grow:while(r1+1<G){for(let k=c;k<=c1;k++)if(HALL[r1+1][k]!=='#'||used[r1+1][k])break grow;r1++}
   for(let y=r;y<=r1;y++)for(let k=c;k<=c1;k++)used[y][k]=1;
   const w=(c1-c+1)*CS,d=(r1-r+1)*CS,cx=cw(c)+w/2,cz=rz(r)+d/2;addW(w,7.5,d,cx,cz);
-  {const rh=Math.max(1.3,Math.min(3,Math.min(w,d)*.28+.6)),al=w>=d;dBox(cx,7.56,cz,w+.9,.12,d+.9,0x6b4a36);dRoof(cx,cz,w+.9,d+.9,7.62,rh,ROOFC[(roofN++)%3]);dBox(cx,7.62+rh+.06,cz,al?w+1:.28,.14,al?.28:d+1,0x8a3a28)}
+  {const rh=Math.max(1.3,Math.min(3,Math.min(w,d)*.28+.6)),al=w>=d,ro=(roofN%6)*.015;dBox(cx,7.56+ro,cz,w+.9,.12,d+.9,0x6b4a36);dRoof(cx,cz,w+.9,d+.9,7.62+ro,rh+ro*2,ROOFC[(roofN++)%3]);dBox(cx,7.62+ro+rh+.06,cz,al?w+1:.28,.14,al?.28:d+1,0x8a3a28)}
  }
 
  // ============ PHỐ CHIẾN: bố cục mới (mọi vật đều có va chạm, không chồng lên nhau) ============
@@ -332,7 +336,7 @@ function hallMap(m){
  {const TF=-3.2,y0=-3.4,y1=1.5;
   box(18,.3,6,-3,TF-.15,36,0x3f444b);box(6,.3,27,9,TF-.15,25.5,0x3f444b);
   const tw=(cx,cz,w,d)=>{box(w,y1-y0,d,cx,(y0+y1)/2,cz,0x70757d);cols.push([cx,cz,w/2,d/2,y0,y1])};
-  tw(-9,32.8,30,.4);tw(-6,39.2,36,.4);tw(5.8,16.5,.4,33);tw(12.2,19.5,.4,39);
+  tw(-9,32.82,30,.44);tw(-6,39.18,36,.44);tw(5.82,16.5,.44,33);tw(12.18,19.5,.44,39);
   deco(30,.12,.7,-9,y1+.06,32.8,0x9aa0a8);deco(36,.12,.7,-6,y1+.06,39.2,0x9aa0a8);deco(.7,.12,33,5.8,y1+.06,16.5,0x9aa0a8);deco(.7,.12,39,12.2,y1+.06,19.5,0x9aa0a8);
   const n=8,sd=1.5;
   for(let k=0;k<n;k++){const sf=TF*(k+.5)/n,hgt=sf-y0,xc=-24+sd*(k+.5);box(sd,hgt,6,xc,y0+hgt/2,36,0x8a9099);cols.push([xc,36,sd/2,3,y0,sf]);
@@ -984,6 +988,20 @@ function hitC(x,z,r,footY=0){
  }
  return 0;
 }
+function unstick(){
+ HEADH=crT>.5?1.3:1.75;
+ const px=C.position.x,pz=C.position.z;
+ for(const c of cols){
+  const minY=c[4]||0,maxY=c[5]==null?99:c[5];
+  if(py>=maxY-.65||py+HEADH<=minY)continue;
+  const dx=px-c[0],dz=pz-c[1],ox=c[2]+.4-Math.abs(dx),oz=c[3]+.4-Math.abs(dz);
+  if(ox>.001&&oz>.001){
+   if(maxY<=py+1.2&&maxY<=6){py=maxY;groundY=Math.max(groundY,maxY);vy=Math.max(vy,0)}
+   else if(ox<oz)C.position.x+=(dx>=0?1:-1)*(ox+.03);else C.position.z+=(dz>=0?1:-1)*(oz+.03);
+   break}
+ }
+ HEADH=1.75;
+}
 function lowCeil(){HEADH=1.75;const a=hitC(C.position.x,C.position.z,.4,py);HEADH=1.3;const b=hitC(C.position.x,C.position.z,.4,py);HEADH=1.75;return a&&!b}
 function slide(p,dx,dz,r,bn,footY=0){const nx=cl(p.x+dx,bn[0],bn[1]),nz=cl(p.z+dz,bn[2],bn[3]);if(!hitC(nx,p.z,r,footY))p.x=nx;if(!hitC(p.x,nz,r,footY))p.z=nz}
 const PL={isP:1};
@@ -1155,8 +1173,9 @@ const NT={
  httpMode:0,bc:null,pktSeq:0,rtc:{},dc:{},lastSent:'',lastMoveT:0,map:null,
  evs:[],eid:0,rxe:{},echo:{},dead:{},R:null,goal:10,seenHost:0,sawLobby:0,endRn:0,lh:null,flush:0,hostLost:0
 };
-const BROKERS=['wss://broker-cn.emqx.io:8084/mqtt','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081','wss://mqtt.eclipseprojects.io:443/mqtt'];
-const RTC_CFG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun2.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],iceCandidatePoolSize:2};
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker-cn.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081','wss://mqtt.eclipseprojects.io:443/mqtt'];
+const RTC_CFG={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},{urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],iceCandidatePoolSize:4};
+
 function lobMsg(t){$('lm').textContent=t||''}
 function roomTopic(sub){return 'vn-fps-cs16-room/'+NT.code+(sub?'/'+sub:'')}
 function httpTopic(){return 'vn_fps_cs16_v3_'+NT.code}
@@ -1544,7 +1563,7 @@ function netCreate(){
  let done=false;const probes=[];
  const finish=i=>{if(done)return;done=true;probes.forEach(c=>{try{c.end(true)}catch(e){}});NT.N=2;NT.goal=10;netJoin(mk(i),1)};
  BROKERS.forEach((u,i)=>{try{const c=mqtt.connect(u,{clientId:'probe_'+NT.me+'_'+i,clean:true,connectTimeout:4000,reconnectPeriod:0});probes.push(c);c.on('connect',()=>finish(i));c.on('error',()=>{})}catch(e){}});
- setTimeout(()=>finish(0),2000);
+ setTimeout(()=>finish(0),4500);
 }
 function netStart(){
  NT.on=1;NT.sq=0;NT.rxe={};NT.evs=[];NT.eid=0;NT.R=null;NT.endRn=0;NT.lh=null;NT.hostLost=0;NT.dead={};NT.echo={};
@@ -1640,13 +1659,13 @@ function netStep(b,dt){
  const isP2P=NT.dc[b.pid]&&NT.dc[b.pid].readyState==='open',sn=q.sn,nowMs=Date.now();
  let px,pz,pyy,pyaw,used=false;
  if(sn&&sn.length>=2&&q.ts!=null){
-  const rd=q.ia!=null?cl(q.ia*1.2+(q.jt||0)*1.5,isP2P?20:40,isP2P?70:110):(isP2P?35:70),rtm=nowMs-rd;
+  const rd=q.ia!=null?cl(q.ia*1.5+(q.jt||0)*2.2,isP2P?40:60,isP2P?130:170):(isP2P?60:110),rtm=nowMs-rd;
   let a=null,c=null;
   for(let k=sn.length-2;k>=0;k--){if(sn[k].t<=rtm){a=sn[k];c=sn[k+1];break}}
   if(!a){a=sn[0];px=a.x;pz=a.z;pyy=a.y;pyaw=a.yw}
   else{
    const u=c.t>a.t?(rtm-a.t)/(c.t-a.t):0;
-   if(u>1){const P2=sn[sn.length-2],L2=sn[sn.length-1],dtm=Math.max(1,L2.t-P2.t),ex=Math.min(rtm-L2.t,60);px=L2.x+(L2.x-P2.x)/dtm*ex;pz=L2.z+(L2.z-P2.z)/dtm*ex;pyy=L2.y;pyaw=L2.yw}
+   if(u>1){const P2=sn[sn.length-2],L2=sn[sn.length-1],dtm=Math.max(1,L2.t-P2.t),ex=Math.min(rtm-L2.t,120);px=L2.x+(L2.x-P2.x)/dtm*ex;pz=L2.z+(L2.z-P2.z)/dtm*ex;pyy=L2.y;pyaw=L2.yw}
    else{px=a.x+(c.x-a.x)*u;pz=a.z+(c.z-a.z)*u;pyy=a.y+(c.y-a.y)*u;pyaw=lerpAng(a.yw,c.yw,u)}
   }
   used=true;
@@ -1703,7 +1722,7 @@ function netTick(dt,now){
  if(NT.host)hostTick(dt);
  NT.acc+=dt;
  const hasP2P=Object.keys(NT.dc).some(k=>NT.dc[k]&&NT.dc[k].readyState==='open');
- const step=hasP2P?0.025:(NT.httpMode?0.06:0.04);
+ const step=hasP2P?0.02:(NT.httpMode?0.11:0.033);
  if(NT.acc<step&&!NT.flush)return;
  NT.acc=Math.min(Math.max(NT.acc-step,0),step);
  sendFastP2P();
@@ -1925,7 +1944,7 @@ function loop(t){requestAnimationFrame(loop);const now=t/1000,dt=Math.min(now-(l
    const curV=Math.hypot(pvx,pvz);
    if(curV>curWSpd){pvx*=curWSpd/curV;pvz*=curWSpd/curV}
    vel=Math.hypot(pvx,pvz);
-   HEADH=crT>.5?1.3:1.75;slide(C.position,pvx*dt,pvz*dt,.4,bnd,py);HEADH=1.75;
+   unstick();HEADH=crT>.5?1.3:1.75;slide(C.position,pvx*dt,pvz*dt,.4,bnd,py);HEADH=1.75;
    const newFloor=getFloorY(C.position.x,C.position.z,py);
    if(newFloor<=py+.75){
     groundY=newFloor;
