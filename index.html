@@ -90,6 +90,7 @@ body.tc #ov{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 <div class="crow"><span>Độ nhạy chuột: <b id="sensVal">1.00</b></span><input id="sensInp" type="range" min="0.1" max="4.0" step="0.05" value="1"></div>
 <div class="crow"><span>Độ nhạy khi ngắm (Zoom): <b id="zsensVal">1.00</b></span><input id="zsensInp" type="range" min="0.1" max="2.0" step="0.05" value="0.6"></div>
 <div class="crow"><span>Âm lượng tổng: <b id="volVal">80%</b></span><input id="volInp" type="range" min="0" max="150" step="5" value="80"></div>
+<div class="crow"><label style="cursor:pointer"><input id="bhEasy" type="checkbox"> Bhop dễ (cửa sổ ±30ms thay vì ±3.9ms chuẩn CS2)</label></div>
 <div class="crow"><label style="cursor:pointer"><input id="invY" type="checkbox"> Đảo ngược trục dọc chuột (Invert Y)</label></div>
 <div class="crow"><label style="cursor:pointer"><input id="reZoom" type="checkbox"> Tự bật lại ngắm AWM sau khi bắn (Auto Re-zoom)</label></div>
 <div id="tcfg" style="display:none"></div>
@@ -522,7 +523,7 @@ function bulletHole(p,n,size,life){
 
 // ===== QUỸ ĐẠO GIẬT theo ảnh mẫu: vị trí điểm rơi của từng viên (độ, x: phải dương, y: lên dương) =====
 // AK-47: chân đi lên hơi nghiêng trái, cụm lộn xộn ở đỉnh bên trái, rồi quét sang phải thành hình số 7 ngược
-const RC_AKP=[[0,0],[0.21,1.8],[0.13,2.83],[0.3,4.33],[0.34,5.88],[-0.26,7.25],[-0.64,8.5],[-1.24,9.48],[-0.5,10.17],[-1.3,11.07],[-1.93,11.46],[-2.36,10.9],[-0.86,11.5],[-1.07,11.6],[-1.37,11.5],[0.56,11.4],[1.2,11.07],[1.6,9.96],[2.06,10.7],[2.6,10.7],[2.6,10.2],[3.35,10.6],[4,10.5],[3.2,10.9],[3.8,10.3],[2.9,10.7],[3.6,10.9],[4.1,10.6],[3.4,10.3],[3.9,10.7]];
+const RC_AKP=[[0.0,0.0],[0.04,0.9],[0.0,1.95],[0.1,3.07],[0.04,4.28],[-0.08,5.4],[-0.2,6.38],[-0.36,7.2],[-0.48,7.8],[-0.72,8.25],[-1.04,8.48],[-1.28,8.62],[-1.12,8.77],[-0.72,8.77],[-0.16,8.77],[0.48,8.77],[1.12,8.77],[1.76,8.77],[2.32,8.77],[2.88,8.77],[3.36,8.77],[3.6,8.77],[3.44,8.77],[2.88,8.77],[2.08,8.77],[1.28,8.77],[0.64,8.77],[0.48,8.77],[1.04,8.77],[1.76,8.77]];
 // M4A1-S: lên gọn, nhánh nhỏ bên trái, rồi dồn thành cụm dày bên phải (thưa/dày khác AK)
 const RC_M4P=[[0,0],[-0.1,1],[-0.05,1.8],[0.12,2.5],[-0.05,3],[0.24,3.61],[0.5,4.98],[-0.28,5.83],[-0.74,6.5],[-1.83,6.8],[-1.57,7.35],[-0.74,7.67],[0.67,7.48],[1.8,7.5],[2.57,7.67],[3.09,7.74],[3.07,7.3],[3.6,7.7],[3.85,7.63],[3.5,7.7]];
 const RCJ=[0,0];
@@ -818,7 +819,7 @@ function sndHitMarker(head){
 }
 function sndWallImpact(){mkNoise(.05,'bandpass',950,1.8,.20,0,320);mkOsc('triangle',210,75,.045,.14)}
 // trạng thái
-let wp='knife',gun2=null,lw='knife',money=800,arm=0,ap=0,rn=0,ft=0,bm=false,pdead=0,mvT=0,vel=0,pvx=0,pvz=0,jumpBuf=0,gndT=0,ins=0,iw='',stg=0,land=0,bobP=0,bobA=0,bt=0,trig=false,cm,bnd=[-19,19,-6,6],bb=[-20,20,-50,8],sh=0,dT=0,py=0,groundY=0,vy=0,crT=0,rg=0,mode='range',cfg,goal=5,duel=null,hp=100,pw=0,bw=0,rt=0,matchOver=0,ads=0,gy=0,gx=0,ammo=30,reload=0,idx=0,last=-9,down=false,score=0,kills=0,hs=0,shots=0,hits=0,play=false,fb=false,yaw=0,pitch=0,mx=0,my=0,spread=0,gk=0,flt=0,spT=0,hitT,msgT,prevYaw=0;
+let wp='knife',gun2=null,lw='knife',money=800,arm=0,ap=0,rn=0,ft=0,bm=false,pdead=0,mvT=0,vel=0,pvx=0,pvz=0,jumpBuf=0,gndT=0,bhLast=-1e9,bhT=-1e9,bhLand=-1e9,bhVX=0,bhVZ=0,bhAcc=0,bhMsg=0,bhOk=false,bhN=0,bhLand0=-1e9,bhKeep=0,bhKeepV=0,bhSlow=false,ins=0,iw='',stg=0,land=0,bobP=0,bobA=0,bt=0,trig=false,cm,bnd=[-19,19,-6,6],bb=[-20,20,-50,8],sh=0,dT=0,py=0,groundY=0,vy=0,crT=0,rg=0,mode='range',cfg,goal=5,duel=null,hp=100,pw=0,bw=0,rt=0,matchOver=0,ads=0,gy=0,gx=0,ammo=30,reload=0,idx=0,last=-9,down=false,score=0,kills=0,hs=0,shots=0,hits=0,play=false,fb=false,yaw=0,pitch=0,mx=0,my=0,spread=0,gk=0,flt=0,spT=0,hitT,msgT,prevYaw=0;
 const keys={},ray=new THREE.Raycaster(),ov=$('ov');
 const DF={e:{react:.55,iv:.5,acc:.22,dmg:18,sp:2.5,pv:.45},m:{react:.35,iv:.32,acc:.38,dmg:24,sp:3.5,pv:.34},h:{react:.2,iv:.2,acc:.55,dmg:30,sp:4.5,pv:.27}};
 function newRound(){hist.length=0;rn++;if(mode!='range'&&mode!='net'&&rn==10){money=800;lsP=0;lsE=0;gun2='pistol';wp='pistol';arm=0;ap=0;pdead=0;bots.forEach(b=>{if(b.tm){b.mn=800;b.w='pistol';b.ar=0;b.ap=0;b.v=''}})}rollSide();tinReset();if(pdead){gun2='pistol';arm=0;ap=0;wp='pistol';pdead=0}hp=100;pDropped=0;rcP=0;rcY=0;snT=snC=snYT=snYC=0;clearDrops();ammo=refill();reload=0;idx=0;triggerDraw(wp);ft=mode=='range'?0:8;bm=false;$('buy').style.display='none';{const _s=SPW(),sp=mode=='net'&&NT.team?[_s[4],_s[5]]:[_s[0],_s[1]];spLbl=(sp[1]>0?'Nam':'Bắc')+(Math.abs(sp[0])>8?(sp[0]>0?' - Đông':' - Tây'):'');const fy0=getFloorY(sp[0],sp[1]);C.position.set(sp[0]+rnd(-2,2),1.6+fy0,sp[1]+rnd(-2,2));py=fy0;groundY=fy0;vy=0;pvx=0;pvz=0}yaw=(cm.yaw||0)+((mode=='net'&&NT.team?1:0)^swp)*Math.PI;prevYaw=yaw;pitch=0;gy=0;gx=0;if(mode!='range')teamReset();$('rd').textContent=rdTxt();if(mode!='range')msg('Round '+rn+' · Xuất phát: '+spLbl,2400)}
@@ -1096,13 +1097,18 @@ function mkFPLegs(){
   pt(kn,bxg(.235,.06,.25,.9),boot,0,-.27,0);                                                                                           // cổ bốt
   pt(kn,bxg(.24,.17,.35,.9),boot,0,-.345,.045);pt(kn,bxg(.25,.04,.37,.9),sole,0,-.43,.05);
  });
+ // thân: hông + bụng + ngực + giáp, xoay theo hướng nhìn (eo), nối liền với đùi
+ const shirt=Mt(E?0x6b6446:0x2d3a52),vest=Mt(E?0x4a4a3a:0x2a2f3a),belt=Mt(0x3b3226);
+ g.tg=new THREE.Group();g.add(g.tg);g.tw=new THREE.Group();g.tg.add(g.tw);
+ pt(g.tw,bxg(.46,.22,.27,.9),pants,0,.07,0);pt(g.tw,bxg(.49,.06,.29,.9),belt,0,.19,0);
+ pt(g.tw,bxg(.5,.6,.28,.9),shirt,0,.52,0);pt(g.tw,bxg(.5,.44,.08,.9),vest,0,.48,.10);pt(g.tw,bxg(.14,.16,.05,.9),belt,-.14,.3,.16);pt(g.tw,bxg(.14,.16,.05,.9),belt,.14,.3,.16);
  g.am=0;g.ph=0;g.visible=false;S.add(g);fpl=g;
 }
 function fpLegsUpdate(dt){
  if(!fpl)return;
  const on=play&&hp>0;
  // hiện dần khi cúi 35°->50°, mờ dần khi cúi gần thẳng đứng
- const A=Math.max(0,Math.min(1,(-pitch-.60)/.25))*Math.max(0,Math.min(1,(1.42+pitch)/.2));
+ const A=Math.max(0,Math.min(1,(-pitch-.50)/.2));
  fpl.visible=on&&A>.01;
  if(!fpl.visible)return;
  fpl.uA.value=A;
@@ -1110,17 +1116,44 @@ function fpLegsUpdate(dt){
  fpl.ph+=dt*Math.min(vel,6)*2.4;
  const j=py>groundY+.08;legAnim(fpl,dt,crT,j);
  // nhìn từ trên xuống: đầu gối hơi đưa về phía trước như CS2, chân vẫn chạm đất
- const ln=.40;fpl.lL.rotation.x-=ln;fpl.lR.rotation.x-=ln;fpl.kL.rotation.x+=ln*1.15;fpl.kR.rotation.x+=ln*1.15;
+ const ln=.62*crT,up=1-crT;fpl.lL.rotation.x-=ln;fpl.lR.rotation.x-=ln;fpl.kL.rotation.x+=ln*1.15;fpl.kR.rotation.x+=ln*1.15;
  const tl=fpl.lL.rotation.x,tr=fpl.lR.rotation.x,dO=(t,k)=>.42*Math.cos(t)+.43*Math.cos(t+k);
  const hip=Math.min(.95,Math.max(dO(tl,fpl.kL.rotation.x),dO(tr,fpl.kR.rotation.x)));
  fpl.lL.position.y=hip;fpl.lR.position.y=hip;
- fpl.uY.value=py+hip-.42*Math.cos(Math.min(tl,tr))+.12;      // đùi tan dần phía trên đầu gối
+ fpl.uY.value=1e3;
  const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
  const vyw=yaw+Math.PI;if(fpl.ly==null)fpl.ly=vyw;
  let dd=angD(fpl.ly,vyw);if(Math.abs(dd)>.85){fpl.ly=vyw-Math.sign(dd)*.85;dd=angD(fpl.ly,vyw)}
  fpl.ly+=dd*Math.min(1,dt*(fpl.am>.5?5:.9));
- fpl.position.set(C.position.x+fx*.24,py,C.position.z+fz*.24);fpl.rotation.y=fpl.ly;
+ fpl.position.set(C.position.x+fx*(.12*up-.04),py,C.position.z+fz*(.12*up-.04));fpl.rotation.y=fpl.ly;
+ // thân nằm ngay dưới mắt: chiều cao không vượt quá mắt - 28cm, xoay theo hướng nhìn
+ const eye=1.6-.5*crT;
+ fpl.tg.position.set(0,hip,-.08-.12*up);fpl.tg.rotation.y=angD(fpl.ly,vyw);
+ fpl.tw.scale.y=Math.max(.3,Math.min(1,(eye-.28-hip)/.82));
 }
+// ===== Bunny hop (theo thông số CS2) =====
+const SV_ACC=5.5,SV_FRIC=5.2,SV_STOP=80;   // sv_accelerate, sv_friction, sv_stopspeed
+const JP_MIN=130,JP_LAND=30,JP_SHORT=.7,JP_AIRMAX=100,  // u/s: ngưỡng đủ đà, tốc độ sau đáp chậm, độ ngắn cú nhảy, trần điều khiển khi nhảy chậm
+ AIR_TURN=4,AIR_STEER=1.5,AIR_BRAKE=1.5,AIR_DRAG=.8;     // bẻ hướng W/S, A/D, hãm bằng S, hãm khi thả phím
+const BH_TICK=1000/64,BH_GRID=BH_TICK/64,     // lưới 1/64 tick (~0.24ms)
+ BH_WIN=BH_TICK*.25,BH_WIN_EASY=30,           // cửa sổ ±0.25 tick (~3.9ms); chế độ dễ ±30ms
+ BH_SPAM=15.625,BH_AIRACC=12,BH_AIRCAP=30/250, // phạt spam, sv_airaccelerate, trần wishspeed trên không
+ BH_LANDMAX=1.15,BH_LANDSET=1.1,
+ LD_SLOW=.6,LD_FAST=.95,  // dưới 60% tốc độ tối đa: phạt đủ; từ 95%: không phạt
+ LD_CUT=.65,  // phần tốc độ bị mất khi đáp chậm
+ LD_KEEP=.5;              // đáp nhanh: phần vượt tốc giảm dần trong 0.5s;              // chạm đất quá 287 u/s thì hãm về 275 u/s (dao)
+function bhHud(dt,w){
+ let h=$('bhHud');
+ if(!h){h=document.createElement('div');h.id='bhHud';h.style.cssText='position:fixed;left:50%;bottom:22%;transform:translateX(-50%);font:800 15px monospace;text-shadow:0 1px 3px #000;pointer-events:none;z-index:5';document.body.appendChild(h)}
+ bhMsg=Math.max(0,bhMsg-dt);
+ const air=py>groundY+.02;h.style.display=play&&hp>0&&(air||bhMsg>0)?'':'none';
+ h.style.color=bhMsg>0?(bhOk?'#6dff8b':'#ff6a6a'):'#fff';
+ h.textContent=Math.round(Math.hypot(pvx,pvz)/w*250)+' u/s'+(bhMsg>0?(bhOk?'  ĐÚNG NHỊP x'+bhN:'  LỆCH '+Math.round(bhT-bhLand0)+'ms'):'')}
+function bhPress(t){
+ t=Math.round(t/BH_GRID)*BH_GRID;
+ const spam=t-bhLast<=BH_SPAM;bhLast=t;       // lần bị bỏ qua vẫn đặt lại mốc
+ if(spam)return;
+ bhT=t;jumpBuf=.12}
 function legAnim(b,dt,cr,j){
  if(j){b.jt=(b.jt||0)+dt;b.wj=1}else{if(b.wj){b.wj=0;b.ld=.5}b.jt=0}
  b.ld=Math.max(0,(b.ld||0)-dt*2.2);
@@ -1137,18 +1170,25 @@ function legAnim(b,dt,cr,j){
  }else{
   // thế đứng: gối khuỵu, người hạ thấp, chân trước - chân sau; hai chân luôn chạm đất
   const k=(1-.4*b.am)*(1+b.ld*1.2);
-  const aL=lr(-.20*k,-1.0,cr),bL=lr(.42*k,1.55,cr),aR=lr(.10*k,-.35,cr);
+  const aL=lr(-.30*k,-1.0,cr),bL=lr(.55*k,1.55,cr),aR=lr(.26*k,-.35,cr);
   const cc=(dOf(aL,bL)-T*Math.cos(aR))/L2,bR=Math.max(.1,Math.acos(Math.max(-1,Math.min(1,cc)))-aR);
   tL=aL+w;kL_=bL+kneeFlex+Math.max(0,w)*.55;
   tR=aR-w;kR_=bR+kneeFlex+Math.max(0,-w)*.55;
   hipY=Math.min(.85,Math.max(dOf(tL,kL_),dOf(tR,kR_)));
+  // đứng/đi thẳng người: một chân trước hẳn, một chân sau duỗi thẳng làm trụ; chỉ chân đang bước mới co gối
+  const sn=Math.sin(b.ph),cs=Math.cos(b.ph),zL=lr(.20,.34*sn,b.am),zR=lr(-.22,-.34*sn,b.am),m=Math.max(Math.abs(zL),Math.abs(zR));
+  const hu=Math.min(.846,Math.sqrt(.848*.848-m*m))-b.ld*.07;
+  const ik=(z,up)=>{const y=hu-up,d=Math.min(.849,Math.hypot(y,z)),k=Math.acos(Math.max(-1,Math.min(1,(d*d-T*T-L2*L2)/(2*T*L2))));
+   return[-(Math.atan2(z,y)+Math.atan2(L2*Math.sin(k),T+L2*Math.cos(k))),k]};
+  const pL=ik(zL,.14*b.am*Math.max(0,cs)),pR=ik(zR,.14*b.am*Math.max(0,-cs));
+  tL=lr(pL[0],tL,cr);kL_=lr(pL[1],kL_,cr);tR=lr(pR[0],tR,cr);kR_=lr(pR[1],kR_,cr);hipY=lr(hu,hipY,cr);
  }
- const sp_=.05+.035*b.am;       // dạng háng
+ const sp_=.085+.035*b.am;       // dạng háng
  b.lL.rotation.order='YXZ';b.lR.rotation.order='YXZ';
- const yw=j?.15:.55*(1-.6*b.am)*(1-cr*.6);   // chân xoay chéo so với thân
+ const yw=j?.15:lr(lr(.2,.04,b.am),.55*(1-.6*b.am)*.4,cr);   // chân xoay chéo so với thân
  b.lL.rotation.set(tL,yw,-sp_);b.lR.rotation.set(tR,yw,sp_);
  if(b.kL)b.kL.rotation.x=kL_;if(b.kR)b.kR.rotation.x=kR_;
- b.lL.position.set(-.145,hipY,0);b.lR.position.set(.145,hipY,0);
+ b.lL.position.set(-.16,hipY,0);b.lR.position.set(.16,hipY,0);
  return hipY}
 function animBot(b,dt){if(!b.tm||!b.lL||b.dying)return;
  // quay người: eo xoay theo hướng nhìn tới giới hạn, vượt giới hạn thì chân/cả người mới xoay theo
@@ -1159,7 +1199,7 @@ function animBot(b,dt){if(!b.tm||!b.lL||b.dying)return;
   if(Math.abs(d)>LIM){b.ly=b.vyaw-Math.sign(d)*LIM;d=angD(b.ly,b.vyaw)}
   b.ly+=d*Math.min(1,dt*(b.am>.5?5:.9));
   b.rotation.y=b.ly;b.lastRY=b.ly;
-  if(b.ub)b.ub.rotation.y=angD(b.ly,b.vyaw);}
+  b.wy=angD(b.ly,b.vyaw);}
  const s=Math.hypot(b.position.x-b.pl.x,b.position.z-b.pl.z)/Math.max(dt,.001);b.pl.copy(b.position);
  b.am+=(((s>.35&&b.y<=b.gy+.05)?1:0)-b.am)*Math.min(1,dt*10);
  b.ph+=dt*Math.min(s,6)*2.4;
@@ -1173,6 +1213,13 @@ function animBot(b,dt){if(!b.tm||!b.lL||b.dying)return;
  const twist=(curW==='knife'?.12:.26)*(1-cr*.35);
  b.bd.rotation.y=twist;b.bd.position.x=.035;
  b.aL.position.set(-.33,1.45-crouchDrop+bobY,.04);b.aR.position.set(.33,1.45-crouchDrop+bobY,-.04);
+ // cúi / ngửa theo hướng nhìn: eo gập, tay + súng chĩa theo hướng nhìn, đầu cúi / ngẩng
+ if(b.rp){const qq=NT.peers[b.pid];if(qq&&qq.pt!=null)b.pit=qq.pt}
+ b.pc=(b.pc||0)+((b.pit||0)-(b.pc||0))*Math.min(1,dt*9);
+ if(!b.rp)b.pit=(b.pit||0)*Math.exp(-dt*.7);
+ pivRot(b.ub,0,.95-crouchDrop,0,-b.pc*.40,b.wy||0,0);
+ pivRot(b.ag,0,1.45-crouchDrop+bobY,0,-b.pc*.60,0,0);
+ pivRot(b.hg,0,.42,0,-b.pc*.50,0,0);
  if(curW==='knife'){
   b.aL.rotation.set(-.52,0,.35);b.eL.rotation.set(-.95,0,.18);
   b.aR.rotation.set(-.82,-.15,-.24);b.eR.rotation.set(-.95,0,-.12);
@@ -1240,7 +1287,9 @@ function tbot(tm,x,z,look){const g=new THREE.Group(),E=look?look==='T':tm==1,Mt=
  const ak=new THREE.Group();mkAK(ak,{bot:g,part:'body'});ak.scale.setScalar(.96);g.add(ak);g.akm=ak;{const m4m=new THREE.Group();mkM4(m4m);m4m.scale.setScalar(.96);m4m.traverse(o=>{o.userData={bot:g,part:'body'}});m4m.visible=false;g.add(m4m);g.m4m=m4m}
  const aw=new THREE.Group();mkAWM(aw,{bot:g,part:'body'});aw.scale.setScalar(.95);g.add(aw);aw.visible=false;g.awm=aw;
  const ps=new THREE.Group();(E&&look?mkGlock3P:mkUSP3P)(ps,{bot:g,part:'body'});ps.scale.setScalar(1.12);g.add(ps);ps.visible=false;g.psm=ps;
- g.ub=new THREE.Group();g.add(g.ub);[g.bd,g.aL,g.aR,g.akm,g.m4m,g.awm,g.psm].forEach(o=>{if(o)g.ub.add(o)});
+ g.ub=new THREE.Group();g.ag=new THREE.Group();g.add(g.ub);g.ub.add(g.bd);g.ub.add(g.ag);[g.aL,g.aR,g.akm,g.m4m,g.awm,g.psm].forEach(o=>{if(o)g.ag.add(o)});
+ g.hg=new THREE.Group();g.bd.add(g.hg);g.bd.children.slice().forEach(o=>{if(o.userData&&o.userData.part==='head')g.hg.add(o)});
+ [g.ub,g.ag,g.hg].forEach(o=>{o.matrixAutoUpdate=false});
  g.tm=tm;g.nm=tm==1?'Địch '+(bots.filter(o=>o.tm==1).length+1):'Đồng đội';g.hp=100;g.dying=0;g.t=0;g.seen=0;g.fire=rnd(0,.3);g.mv=0;g.sd=1;g.dd=0;g.sg=1;g.lp=new THREE.Vector3();g.lt=0;g.w='pistol';g.ar=0;g.mn=800;g.v='';g.y=0;g.gy=0;g.vy=0;g.hide=0;g.dg=0;g.cv=null;g.ph=0;g.am=0;g.mg=20;g.rl=0;g.mo=0;g.cr=0;g.pl=new THREE.Vector3(x,0,z);g.position.set(x,0,z);S.add(g);bots.push(g)}
 function mkTeam(){if(mode=='net')return;const ne=mode=='team'?2:1,s=cm.s,oth=bsd==='T'?'CT':'T';for(let i=0;i<ne;i++){tbot(1,s[4+i*2],s[5+i*2],oth);bots[bots.length-1].side=oth}if(mode=='team'){tbot(2,s[2],s[3],bsd);bots[bots.length-1].side=bsd}}
 const NT={
@@ -1280,16 +1329,20 @@ function setupDC(id,dc){
    else handleNetPacket(d.type||'state',d);
   }catch(err){}
  };
- dc.onclose=()=>{delete NT.dc[id]};
+ dc.onclose=()=>{if(NT.dc[id]===dc)delete NT.dc[id]};
 }
 
 function initRTC(id,initiator){
  if(id===NT.me||NT.rtc[id])return;
+ if(initiator){NT.rtcAt=NT.rtcAt||{};if(Date.now()-(NT.rtcAt[id]||0)<5000)return;NT.rtcAt[id]=Date.now()}
  const pc=new RTCPeerConnection(RTC_CFG);
  NT.rtc[id]=pc;
+ setTimeout(()=>{if(NT.rtc[id]===pc&&!(NT.dc[id]&&NT.dc[id].readyState==='open'))closePeerRTC(id)},12000);
  pc.onicecandidate=e=>{if(e.candidate)sendSignal(id,{cand:e.candidate})};
  pc.onconnectionstatechange=()=>{
-  if(['failed','closed','disconnected'].includes(pc.connectionState))closePeerRTC(id);
+  const drop=()=>{if(NT.rtc[id]===pc)closePeerRTC(id)};
+  if(['failed','closed'].includes(pc.connectionState))drop();
+  else if(pc.connectionState==='disconnected')setTimeout(()=>{if(pc.connectionState!=='connected')drop()},5000);
  };
  if(initiator){
   const dc=pc.createDataChannel('fast',{ordered:false,maxRetransmits:0});
@@ -1340,7 +1393,7 @@ function getPeersList(){
 function handleFastState(id,a){
  const prev=NT.peers[id];if(!prev)return;
  const seq=a[0];
- if(prev.ps!=null&&seq<prev.ps&&(prev.ps-seq)<5000)return;
+ if(prev.ps!=null&&seq<=prev.ps&&(prev.ps-seq)<5000)return;
  const now=Date.now();
  const dtNet=prev._rx?cl((now-prev._rx)/1000,0.016,0.35):0.03;
  const nx=a[1],ny=a[2],nz=a[3];
@@ -1360,6 +1413,7 @@ function handleFastState(id,a){
  NT.echo[id]=[a[19],performance.now()];
  {const ee=a[24]&&a[24][NT.me];if(ee){const r=performance.now()-ee[0]-ee[1];if(r>0&&r<3000)prev.rtt=prev.rtt?prev.rtt*.8+r*.2:r}}
  NT.seen[id]=now;
+ if(a[25]!=null)prev.pt=a[25];
  if(a[21]||a[22]||a[23])ingestNet(id,prev,a[21],a[22],a[23]);
 }
 
@@ -1372,6 +1426,7 @@ function handleNetPacket(topic,data){
  if(topic==='leave'||data.type==='leave'){
   const lid=data.id;
   if(lid&&lid!==NT.me){
+   if(data.w&&NT.dc[lid]&&NT.dc[lid].readyState==='open')return;
    const wasHost=NT.peers[lid]&&NT.peers[lid].h==1;
    delete NT.peers[lid];delete NT.seen[lid];closePeerRTC(lid);syncP();
    if(wasHost&&!NT.host){const on=NT.on;netLeave();lobView();lobMsg('Chủ phòng đã rời, phòng đã đóng');if(on)netMatchLeave();return}
@@ -1389,7 +1444,10 @@ function handleNetPacket(topic,data){
  const id=data.id;if(!id||id===NT.me)return;
  if(!NT.rtc[id]&&NT.me<id)initRTC(id,true);
  const prev=NT.peers[id];
- if(prev&&data.ps!=null&&prev.ps!=null&&data.ps<prev.ps&&(prev.ps-data.ps)<5000)return;
+ if(prev&&data.ps!=null&&prev.ps!=null&&data.ps<=prev.ps&&(prev.ps-data.ps)<5000){
+  if(data.ps<prev.ps){for(const k of ['n','t','h','ig','ph','ep','N','g','mp'])if(data[k]!==undefined)prev[k]=data[k];NT.seen[id]=Date.now();syncP();lobRender()}
+  return;
+ }
  const now=Date.now();
  data._rx=now;
  if(prev&&prev._rx&&data.x!=null&&prev.x!=null){
@@ -1442,7 +1500,7 @@ function netDeath(a){
 function echoMap(){const o={},n=performance.now();for(const id in NT.echo)o[id]=[NT.echo[id][0],Math.round(n-NT.echo[id][1])];return o}
 function netPacket(){
  NT.pktSeq=(NT.pktSeq+1)%100000;
- return [NT.pktSeq,+C.position.x.toFixed(2),+py.toFixed(2),+C.position.z.toFixed(2),+pvx.toFixed(2),+pvz.toFixed(2),+yaw.toFixed(3),crT>.5?1:0,Math.max(0,Math.round(hp)),wp,NT.sq,NT.sh,0,0,'',rn,+Math.max(0,ft).toFixed(2),+Math.max(0,rt).toFixed(2),0,Math.round(performance.now()),0,evFor(),NT.rxe,NT.host?NT.R:0,echoMap()];
+ return [NT.pktSeq,+C.position.x.toFixed(2),+py.toFixed(2),+C.position.z.toFixed(2),+pvx.toFixed(2),+pvz.toFixed(2),+yaw.toFixed(3),crT>.5?1:0,Math.max(0,Math.round(hp)),wp,NT.sq,NT.sh,0,0,'',rn,+Math.max(0,ft).toFixed(2),+Math.max(0,rt).toFixed(2),0,Math.round(performance.now()),0,evFor(),NT.rxe,NT.host?NT.R:0,echoMap(),+pitch.toFixed(3)];
 }
 function sendFastP2P(){
  if(!NT.on)return;
@@ -1452,10 +1510,11 @@ function sendFastP2P(){
  let relay=false;
  for(const id of peers){
   const dc=NT.dc[id];
-  if(dc&&dc.readyState==='open'){try{dc.send(raw)}catch(e){relay=true}}
+  if(dc&&dc.readyState==='open'){if(dc.bufferedAmount>8192&&!NT.flush)continue;try{dc.send(raw)}catch(e){relay=true}}
   else relay=true;
  }
- if(relay){
+ if(relay&&(NT.flush||performance.now()-(NT.relayAt||0)>=48)){
+  NT.relayAt=performance.now();
   if(NT.bc)try{NT.bc.postMessage({t:'f',d:{id:NT.me,a:arr}})}catch(e){}
   if(NT.client&&NT.client.connected)try{NT.client.publish(roomTopic('f/'+NT.me),raw,{qos:0})}catch(e){}
   else if(NT.httpMode)sendMyPresence();
@@ -1472,7 +1531,7 @@ function sendMyPresence(extra){
   x:+C.position.x.toFixed(2),z:+C.position.z.toFixed(2),y:+py.toFixed(2),
   vx:+pvx.toFixed(2),vz:+pvz.toFixed(2),cr:+(crT>.5?1:0),yw:+yaw.toFixed(3),
   hp:Math.max(0,Math.round(hp)),al:hp>0?1:0,w:wp=='m4'?'rifle':wp,v:wp=='m4'?1:0,
-  k:kills,sq:NT.sq,sh:NT.sh,ev:NT.on?evFor():0,ak:NT.rxe,R:(NT.on&&NT.host)?NT.R:0
+  k:kills,pt:+pitch.toFixed(3),sq:NT.sq,sh:NT.sh,ev:NT.on?evFor():0,ak:NT.rxe,R:(NT.on&&NT.host)?NT.R:0
  },extra||{});
  const raw=JSON.stringify(p);
  if(NT.bc)try{NT.bc.postMessage({t:'state',d:p})}catch(e){}
@@ -1562,7 +1621,7 @@ function startHttpFallback(){
  lobRender();
  let busy=false,since='10s';
  NT.pollTimer=setInterval(async()=>{
-  if(!NT.httpMode||busy)return;busy=true;
+  if(!NT.httpMode||busy||(!NT.on&&Date.now()-(NT.polled||0)<600))return;busy=true;NT.polled=Date.now();
   try{
    const res=await fetch('https://ntfy.sh/'+httpTopic()+'/json?poll=1&since='+since);
    if(res.ok){
@@ -1576,7 +1635,7 @@ function startHttpFallback(){
     }
    }
   }catch(e){}busy=false;
- },NT.on?100:600);
+ },100);
 }
 
 function netJoin(code,host,bIdx=-1){
@@ -1601,7 +1660,7 @@ function netJoin(code,host,bIdx=-1){
   clt=mqtt.connect(url,{
    clientId:'cs16_'+NT.me+'_'+Math.random().toString(36).slice(2,5),
    clean:true,connectTimeout:3500,reconnectPeriod:0,
-   will:{topic:roomTopic('leave'),payload:JSON.stringify({type:'leave',id:NT.me}),qos:0,retain:false}
+   will:{topic:roomTopic('leave'),payload:JSON.stringify({type:'leave',id:NT.me,w:1}),qos:0,retain:false}
   });
  }catch(err){startHttpFallback();return}
  NT.client=clt;
@@ -1612,8 +1671,9 @@ function netJoin(code,host,bIdx=-1){
    else startHttpFallback();
   }
  },3800);
+ let was=false;
  clt.on('connect',()=>{
-  clearTimeout(NT.timer);
+  clearTimeout(NT.timer);was=true;clt.options.reconnectPeriod=2000;
   clt.subscribe(roomTopic('#'),{qos:0},err=>{
    if(err){startHttpFallback();return}
    lobMsg('');$('lb').style.display='block';lobView();
@@ -1630,7 +1690,7 @@ function netJoin(code,host,bIdx=-1){
  });
  clt.on('error',()=>{
   clearTimeout(NT.timer);
-  if(NT.client===clt&&!clt.connected){try{clt.end(true)}catch(e){}startHttpFallback()}
+  if(NT.client===clt&&!clt.connected&&!was){try{clt.end(true)}catch(e){}startHttpFallback()}
  });
 }
 
@@ -1723,6 +1783,9 @@ function netShot(a,e){if(!NT.on)return;NT.sh=[a.x,a.y,a.z,e.x,e.y,e.z].map(v=>+v
 function netHit(b,d,h,ak){if(!NT.on||!b.pid)return;const id=netEvent({k:'h',to:b.pid,d:Math.round(d),hd:h?1:0,w:wp=='m4'?'rifle':wp,ak:ak?1:0});(b.pend=b.pend||[]).push({s:id,d:Math.round(d),t:Date.now()});sendFastP2P()}
 
 function angD(a,b){let d=b-a;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;return d}
+const _pE=new THREE.Euler(),_pM=new THREE.Matrix4(),_pV=new THREE.Vector3();
+function pivRot(o,px,py,pz,rx,ry,rz){if(!o)return;_pE.set(rx,ry,rz,'YXZ');_pM.makeRotationFromEuler(_pE);_pV.set(px,py,pz).applyMatrix4(_pM);o.matrix.copy(_pM).setPosition(px-_pV.x,py-_pV.y,pz-_pV.z);o.matrixWorldNeedsUpdate=true}
+function resetUB(b){[b.ub,b.ag,b.hg].forEach(o=>{if(o){o.matrix.identity();o.matrixWorldNeedsUpdate=true}})}
 function lerpAng(a,b,u){let d=b-a;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;return a+d*u}
 function pushSnap(q,now){
  if(q.x==null)return;
@@ -1807,6 +1870,7 @@ function netTick(dt,now){
  sendFastP2P();
 }
 addEventListener('beforeunload',()=>{netLeave()});
+setInterval(()=>{if(document.hidden&&isNetReady())sendMyPresence()},1000);
 
 $('md').onchange=()=>{const n=$('md').value=='net';$('sdl').style.display=n?'none':'';$('onl').style.display=n?'block':'none';$('go').style.display=n?'none':''};
 setup();
@@ -1826,7 +1890,7 @@ addEventListener('mousemove',e=>{
   const sm=(ads&&wp=='sniper')?CFG.sens*CFG.zsens:CFG.sens;
   const k=.0022*sm*(C.fov/75);
   yaw-=e.movementX*k;
-  pitch=cl(pitch-e.movementY*k*(CFG.invY?-1:1),-1.4,1.4);
+  pitch=cl(pitch-e.movementY*k*(CFG.invY?-1:1),-1.047,1.4);
  }
 });
 addEventListener('mousedown',e=>{
@@ -1852,7 +1916,7 @@ function renderCfgUI(){
  $('sensInp').value=CFG.sens;$('sensVal').textContent=CFG.sens.toFixed(2);
  $('zsensInp').value=CFG.zsens;$('zsensVal').textContent=CFG.zsens.toFixed(2);
  $('volInp').value=Math.round(CFG.vol*100);$('volVal').textContent=Math.round(CFG.vol*100)+'%';
- $('invY').checked=!!CFG.invY;$('reZoom').checked=!!CFG.reZoom;
+ $('invY').checked=!!CFG.invY;$('bhEasy').checked=!!CFG.bhEasy;$('reZoom').checked=!!CFG.reZoom;
  const g=$('kgrid');g.innerHTML='';
  for(const k in KEY_LABELS){
   const d=document.createElement('div');d.className='kitem';
@@ -1869,6 +1933,7 @@ $('gfxInp').onchange=e=>{CFG.gfx=e.target.value;applyGfx(CFG.gfx);saveCfg()};
 $('sensInp').oninput=e=>{CFG.sens=+e.target.value;$('sensVal').textContent=CFG.sens.toFixed(2);saveCfg()};
 $('zsensInp').oninput=e=>{CFG.zsens=+e.target.value;$('zsensVal').textContent=CFG.zsens.toFixed(2);saveCfg()};
 $('volInp').oninput=e=>{CFG.vol=+e.target.value/100;$('volVal').textContent=Math.round(CFG.vol*100)+'%';if(masterGain)masterGain.gain.value=CFG.vol;saveCfg()};
+$('bhEasy').onchange=e=>{CFG.bhEasy=e.target.checked;saveCfg()};
 $('invY').onchange=e=>{CFG.invY=e.target.checked;saveCfg()};
 $('reZoom').onchange=e=>{CFG.reZoom=e.target.checked;saveCfg()};
 $('kgrid').onclick=e=>{
@@ -1883,7 +1948,7 @@ addEventListener('keydown',e=>{
   bindWait=null;renderCfgUI();return;
  }
  if(cfgOpen){if(e.code==='Escape')closeCfg();return}
- if(!keys[e.code]&&e.code===CFG.keys.jump){jumpBuf=0.12}
+ if(!keys[e.code]&&e.code===CFG.keys.jump){bhPress(e.timeStamp)}
  keys[e.code]=1;
  if(e.code==='KeyP'||e.code==='F2'){openCfg();return}
  if(e.code=='Enter'&&ft>0&&mode!='net')ft=0;
@@ -1903,6 +1968,9 @@ addEventListener('keyup',e=>keys[e.code]=0);
 addEventListener('resize',()=>{applyGfx(CFG.gfx||'med');C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()});
 function flash(c,h,k){const e=$('hit');e.className=h?'h':'';e.style.opacity=1;e.style.transform=k?'scale(1.8)':'scale(1.3)';clearTimeout(hitT);hitT=setTimeout(()=>{e.style.opacity=0;e.style.transform='scale(1)'},k?260:130)}
 function msg(t,ms=500){const e=$('msg');e.textContent=t;e.style.opacity=1;clearTimeout(msgT);msgT=setTimeout(()=>e.style.opacity=0,ms)}
+const RC_VIEW=.45;   // như CS2: màn hình chỉ giật 45%, đạn giật đủ 100% nên bay vượt khỏi tâm
+const RC_MUL=1.3;    // độ mạnh giật của mọi súng (nhân đều nên giữ nguyên hình spray)
+const RC_CROSS=.7;   // tâm hiển thị giật 70% đường đạn
 let rcP=0,rcY=0,rcT=9,HITD=null,kHeavy=0,snT=0,snC=0,snYT=0,snYC=0;var STAT=STAT||{d:0,dt:0};
 function shoot(now){
  rcT=0;
@@ -1960,7 +2028,7 @@ function shoot(now){
    if(b.hp<=0){b.dying=.25;kills++;b.dc=(b.dc||0)+1;if(mode!='range'&&(b.tm||b.duel))money=Math.min(16000,money+KR(wp));const kp=b.position.clone();kp.y+=(b.duel||b.tm)?1.2:0;burst(kp,24,0xff4655,5.5,.8);ringFx(kp,3,.4,0xff4655);tone(700,.08,.14);setTimeout(()=>tone(1100,.14,.14),70);score+=head?150:100;if(head){hs++;msg((b.duel||b.tm)?'HEADSHOT':'BULLSEYE')}flash(0,1,1);if(b.duel)roundEnd(1);if(b.tm&&!b.rp){feed('Bạn',b.nm);teamCheck()}}else{score+=10;flash(0,head)}}
   else if(!K){const n=h.face.normal.clone().transformDirection(o.matrixWorld),d=new THREE.Mesh(new THREE.CircleGeometry(.07,6),new THREE.MeshBasicMaterial({color:0x000000}));
    burst(h.point,4,0xffd27a,2.6,.3,n);sndWallImpact();if(SN){bulletHole(h.point,n,.34,25)}else if(true){bulletHole(h.point,n,PS?.11:.14,25)}else{d.position.copy(h.point).addScaledVector(n,.02);d.lookAt(h.point.clone().add(n));d.t=4;S.add(d);fx.push(d);dcl.push(d);if(dcl.length>40){const o2=dcl.shift();o2.t=0}}}}
- if(SN){pk[2]+=rnd(-.022,.022);snT+=ads?.075:.11;snYT+=rnd(-.03,.03);const wasAds=ads;ads=0;if(CFG.reZoom&&wasAds)setTimeout(()=>{if(wp==='sniper'&&!reload&&wasAds&&CFG.reZoom)ads=wasAds},1420)}else if(PS){const jj=Math.min(j,29),GK=PSKIN==='glock'?1.9:1;pk[2]+=rnd(-.008,.008)*GK;{const a=(jj<2?.022:.009*Math.cos(jj*1.2))*GK,b=(RH2[jj]*.65+.0044*Math.sin(jj*2.3+.8))*GK,rc_=Math.max(.3,.7-.025*jj);rcP+=a*rc_;pitch+=a*(1-rc_);rcY+=b*rc_;yaw+=b*(1-rc_)}}else if(!K){const jj=Math.min(j,29),rk=(crT>.5?.85:1)*(j>i?1.25:1)*(M4?1.4:1.55),PAT=M4?RC_M4P:RC_AKP,ci=Math.min(jj,PAT.length-1),n1=Math.min(ci+1,PAT.length-1);if(i===0){RCK=rnd(.85,1.2);RCJ[0]=0;RCJ[1]=0}const gr=n1/(PAT.length-1),am=M4?.1+.35*gr:.12+.6*gr,jx=rnd(-1,1)*am*1.2,jy=rnd(-1,1)*am*.8,dx=(PAT[n1][0]-PAT[ci][0])*RCK+(jx-RCJ[0]),dy=PAT[n1][1]-PAT[ci][1]+(jy-RCJ[1]);RCJ[0]=jx;RCJ[1]=jy;pk[2]+=rnd(-.012,.012)*rk*(M4?.7:1.2);const ap_=dy*.0174533*rk,ay_=-dx*.0174533*rk;const rc_=Math.max(.3,.7-.025*jj);rcP+=ap_*rc_;pitch+=ap_*(1-rc_);rcY+=ay_*rc_;yaw+=ay_*(1-rc_)}
+ if(SN){pk[2]+=rnd(-.022,.022);snT+=(ads?.075:.11)*RC_MUL;snYT+=rnd(-.03,.03)*RC_MUL;const wasAds=ads;ads=0;if(CFG.reZoom&&wasAds)setTimeout(()=>{if(wp==='sniper'&&!reload&&wasAds&&CFG.reZoom)ads=wasAds},1420)}else if(PS){const jj=Math.min(j,29),GK=PSKIN==='glock'?1.9:1;pk[2]+=rnd(-.008,.008)*GK;{const a=(jj<2?.022:.009*Math.cos(jj*1.2))*GK,b=(RH2[jj]*.65+.0044*Math.sin(jj*2.3+.8))*GK,rc_=1;rcP+=a*RC_MUL;rcY+=b*RC_MUL}}else if(!K){const jj=Math.min(j,29),rk=(crT>.5?.85:1)*(j>i?1.25:1)*(M4?1.4:1.55),PAT=M4?RC_M4P:RC_AKP,ci=Math.min(jj,PAT.length-1),n1=Math.min(ci+1,PAT.length-1);if(i===0){RCK=rnd(.85,1.2);RCJ[0]=0;RCJ[1]=0}const gr=n1/(PAT.length-1),am=M4?.1+.35*gr:.14+.55*gr,jx=rnd(-1,1)*am*1.2,jy=rnd(-1,1)*am*.8,dx=(PAT[n1][0]-PAT[ci][0])*RCK+(jx-RCJ[0]),dy=PAT[n1][1]-PAT[ci][1]+(jy-RCJ[1]);RCJ[0]=jx;RCJ[1]=jy;pk[2]+=rnd(-.012,.012)*rk*(M4?.7:1.2);const ap_=dy*.0174533*rk*RC_MUL,ay_=-dx*.0174533*rk*RC_MUL;const rc_=1;rcP+=ap_;rcY+=ay_}
  if(K)gk=1;else if(SN){gk=1;flt=.08;SF.visible=true;SF.scale.setScalar(rnd(.9,1.4));smoke(mz,5);ringFx(mz,1.2,.22,0xffffff);setTimeout(casing,620)}else{ejectShell(wp);gk=Math.min(gk+.55,1);flt=.04;fl.visible=true;fl.scale.setScalar(rnd(.7,1.4)*(M4?.5:1))}
  if(ammo==0&&!K)startReload()}
 let fpsAcc=0,fpsFrames=0,uiTimer=0;
@@ -1978,14 +2046,26 @@ function loop(t){requestAnimationFrame(loop);const now=t/1000,dt=Math.min(now-(l
   const onGround=py<=groundY+.02;
   // Nhảy thường chuẩn (không còn tăng tốc B-hop)
   if(jumpBuf>0&&onGround&&hp>0&&ft<=0){
-   vy=crT>.45?3.7:4.85;py=groundY+.03;jumpBuf=0;stg=0;gndT=0;
+   // đúng cửa sổ: trả lại đà lúc chạm đất; lệch: về tốc độ chạy
+    {bhOk=Math.abs(bhT-bhLand)<=(CFG.bhEasy?BH_WIN_EASY:BH_WIN);
+     if(bhOk){pvx=bhVX;pvz=bhVZ;bhN++}else{bhN=0;const h=Math.hypot(pvx,pvz);if(h>curWSpd){pvx*=curWSpd/h;pvz*=curWSpd/h}}
+     if(performance.now()-bhLand<400)bhMsg=.8;bhLand0=bhLand;bhLand=-1e9}
+    {bhSlow=Math.hypot(pvx,pvz)/curWSpd*250<JP_MIN;if(bhSlow){pvx*=JP_SHORT;pvz*=JP_SHORT}}
+    vy=crT>.45?3.7:4.85;py=groundY+.03;jumpBuf=0;stg=0;gndT=0;
    pk[0]-=.010;
    sndStep(false);
   }
   vy-=16.8*dt;
   {const pa=py;py=Math.max(groundY,py+vy*dt);
    if(pa>groundY+.02&&py<=groundY){
-    gndT=0;stg=.05;land=.65;pk[0]-=.015;sndStep(false);
+    gndT=0;
+     {bhLand=performance.now()-(1-(pa-groundY)/Math.max(1e-6,pa-(pa+vy*dt)))*dt*1000;
+      const h=Math.hypot(pvx,pvz);if(h>curWSpd*BH_LANDMAX){const k=curWSpd*BH_LANDSET/h;pvx*=k;pvz*=k}
+      const v1=Math.hypot(pvx,pvz);
+      if(bhSlow){const k=v1>0?Math.min(1,JP_LAND/250*curWSpd/v1):0;pvx*=k;pvz*=k;bhKeep=0}
+      else{bhKeep=LD_KEEP;bhKeepV=v1}
+      bhSlow=false;bhVX=pvx;bhVZ=pvz}
+     stg=.05;land=.65;pk[0]-=.015;sndStep(false);
    }
   }
   if(py<=groundY&&vy<0)vy=0;
@@ -2000,31 +2080,45 @@ function loop(t){requestAnimationFrame(loop);const now=t/1000,dt=Math.min(now-(l
    const il=Math.hypot(f,s)||1;
    const wx=(f||s)?(Math.cos(yaw)*s-Math.sin(yaw)*f)/il:0;
    const wz=(f||s)?(-Math.sin(yaw)*s-Math.cos(yaw)*f)/il:0;
-   const v=baseSpd*(stg>0?.85:1);
+   if(py<=groundY+.02)bhKeep=Math.max(0,bhKeep-dt);
+   const vk=(bhKeep>0&&(f||s))?curWSpd+Math.max(0,bhKeepV-curWSpd)*bhKeep/LD_KEEP:0;
+   const v=vk>0?vk:baseSpd*(stg>0?.85:1);
    const tx=wx*v,tz=wz*v;
    if(py>groundY+.02){
-    // Điều khiển trên không nhẹ nhàng tự nhiên, không bẻ lái tăng tốc
-    const airCtrl=curWSpd*2.2*dt;
-    pvx+=(tx-pvx)*Math.min(1,airCtrl);
-    pvz+=(tz-pvz)*Math.min(1,airCtrl);
+    // air strafe kiểu Source: chỉ cộng tốc theo phần còn thiếu dọc hướng bấm; thả phím thì giữ nguyên quán tính
+     // tăng tốc theo tick cố định 64Hz để FPS cao/thấp cho kết quả như nhau
+     bhAcc=Math.min(bhAcc+dt,.1);
+     for(;bhAcc>=1/64;bhAcc-=1/64){
+      let sp=Math.hypot(pvx,pvz);
+      if(!(f||s)){const k=1-AIR_DRAG/64;pvx*=k;pvz*=k;continue}
+      const dot=sp>.01?(pvx*wx+pvz*wz)/sp:1;
+      if(dot<-.3){const k=Math.max(0,sp-AIR_BRAKE*curWSpd/64)/sp;pvx*=k;pvz*=k;continue}   // bấm ngược: hãm
+      const add=curWSpd*BH_AIRCAP-(pvx*wx+pvz*wz);
+      if(add>0){const a=Math.min(add,BH_AIRACC*curWSpd/64);pvx+=wx*a;pvz+=wz*a}           // air strafe
+      sp=Math.hypot(pvx,pvz);
+      // bẻ hướng theo phím, giữ nguyên độ lớn tốc độ; đứng yên thì vẫn nhích được tới JP_AIRMAX
+      const low=JP_AIRMAX/250*curWSpd,T=sp<low?Math.min(low,sp+curWSpd*2/64):sp,r=(dot>.3?AIR_TURN:AIR_STEER)/64;
+      let nx=(sp>.01?pvx/sp:wx)*(1-r)+wx*r,nz=(sp>.01?pvz/sp:wz)*(1-r)+wz*r;const n=Math.hypot(nx,nz)||1;
+      pvx=nx/n*T;pvz=nz/n*T;
+     }
    }else{
-    if(f||s){
-     const ac=curWSpd*12.5;
-     const ra=ac*dt,ex=tx-pvx,ez=tz-pvz,el=Math.hypot(ex,ez);
-     if(el>ra){pvx+=ex/el*ra;pvz+=ez/el*ra}else{pvx=tx;pvz=tz}
-    }else{
-     const spd0=Math.hypot(pvx,pvz);
-     if(spd0>0.01){
-      const drop=Math.max(spd0,1.5)*9.5*dt;
-      const newSpd=Math.max(0,spd0-drop);
-      pvx*=newSpd/spd0;pvz*=newSpd/spd0;
-     }else{pvx=0;pvz=0}
+    // CS2/Source: mỗi tick 1/64s tính ma sát trước, rồi gia tốc theo phần còn thiếu
+    bhAcc=Math.min(bhAcc+dt,.1);
+    const U=curWSpd/250;   // quy đổi u/s của CS2 (dao = 250) sang đơn vị game
+    for(;bhAcc>=1/64;bhAcc-=1/64){
+     const sp=Math.hypot(pvx,pvz);
+     if(sp>0&&!vk){const n=Math.max(0,sp-Math.max(sp,SV_STOP*U)*SV_FRIC/64);pvx*=n/sp;pvz*=n/sp}
+     if(!(f||s))continue;
+     const add=v-(pvx*wx+pvz*wz);
+     if(add>0){const a=Math.min(add,SV_ACC*v/64);pvx+=wx*a;pvz+=wz*a}
     }
    }
    // Giới hạn tốc độ tối đa luôn bằng tốc độ chạy chuẩn của vũ khí
    const curV=Math.hypot(pvx,pvz);
-   if(curV>curWSpd){pvx*=curWSpd/curV;pvz*=curWSpd/curV}
+   const lim=Math.max(curWSpd,vk);
+   if(curV>lim&&py<=groundY+.02){pvx*=lim/curV;pvz*=lim/curV}
    vel=Math.hypot(pvx,pvz);
+   bhHud(dt,curWSpd);
    if(climbT>0)climbT-=dt;STEPH=(py>groundY+.02||climbT>0)?1.0:.65;unstick();HEADH=crT>.5?1.3:1.75;slide(C.position,pvx*dt,pvz*dt,.4,bnd,py);HEADH=1.75;
     const newFloor=getFloorY(C.position.x,C.position.z,py);
     if(newFloor<=py+Math.max(.8,STEPH)){
@@ -2053,8 +2147,10 @@ function loop(t){requestAnimationFrame(loop);const now=t/1000,dt=Math.min(now-(l
    g.life-=dt;g.pop=Math.min(1,g.pop+dt*5);g.scale.setScalar(Math.max(g.pop,.01));g.position.x+=g.vx*dt;g.position.y=g.by+Math.sin(now*1.6+g.ph)*.5;if(Math.abs(g.position.x)>13)g.vx*=-1;
    g.lookAt(C.position.x,g.position.y,C.position.z);if(g.life<=0)rmBot(g)});
  }
- dT+=((hp<=0?1:0)-dT)*Math.min(1,dt*5);sh=Math.max(0,sh-dt*4);{const dk=Math.exp(-dt*11);pk[0]*=dk;pk[1]*=dk;pk[2]*=dk;rcT+=dt;const rk2=Math.exp(-dt*(rcT<.14?.6:4.2));rcP*=rk2;rcY*=rk2;if(Math.abs(rcP)<1e-4)rcP=0;if(Math.abs(rcY)<1e-4)rcY=0;
-  snC+=(snT-snC)*(1-Math.exp(-dt*7));snT*=Math.exp(-dt*1.35);snYC+=(snYT-snYC)*(1-Math.exp(-dt*7));snYT*=Math.exp(-dt*1.35)}{C.rotation.set(pitch+rcP+snC-dT*.25+pk[0]+rnd(-1,1)*sh*.012,yaw+rcY+snYC+pk[1]+rnd(-1,1)*sh*.012,dT*.8+pk[2]+Math.sin(bobP)*.004*bobA+(py>groundY+.05?Math.sin(now*13)*.003:0))}$('dead').style.opacity=dT;{const f=dT>.01?'grayscale('+dT*.8+')':'';if(R.domElement.style.filter!==f)R.domElement.style.filter=f}
+ dT+=((hp<=0?1:0)-dT)*Math.min(1,dt*5);sh=Math.max(0,sh-dt*4);{const dk=Math.exp(-dt*11);pk[0]*=dk;pk[1]*=dk;pk[2]*=dk;rcT+=dt;const rk2=Math.exp(-dt*(rcT<.14?0:4.2));rcP*=rk2;rcY*=rk2;if(Math.abs(rcP)<1e-4)rcP=0;if(Math.abs(rcY)<1e-4)rcY=0;
+  snC+=(snT-snC)*(1-Math.exp(-dt*7));snT*=Math.exp(-dt*1.35);snYC+=(snYT-snYC)*(1-Math.exp(-dt*7));snYT*=Math.exp(-dt*1.35)}{{const F=innerHeight/2/Math.tan(C.fov*Math.PI/360),d=RC_CROSS-RC_VIEW,x=(-Math.tan(rcY*d)*F).toFixed(1),y=(-Math.tan(rcP*d)*F).toFixed(1);
+   for(const id of ['cross','ring']){const e=$(id);e.style.left=`calc(50% + ${x}px)`;e.style.top=`calc(50% + ${y}px)`}}
+  C.rotation.set(pitch+rcP*RC_VIEW+snC-dT*.25+pk[0]+rnd(-1,1)*sh*.012,yaw+rcY*RC_VIEW+snYC+pk[1]+rnd(-1,1)*sh*.012,dT*.8+pk[2]+Math.sin(bobP)*.004*bobA+(py>groundY+.05?Math.sin(now*13)*.003:0))}$('dead').style.opacity=dT;{const f=dT>.01?'grayscale('+dT*.8+')':'';if(R.domElement.style.filter!==f)R.domElement.style.filter=f}
  bt=Math.max(0,bt-dt);const zoomLvl=(ads&&!reload&&bt<=0&&wp=='sniper')?ads:0;const tf=zoomLvl===2?14:zoomLvl===1?38:75;C.fov+=(tf-C.fov)*Math.min(1,dt*28);C.updateProjectionMatrix();
  const sc=C.fov<58;$('scope').classList.toggle('on',sc);$('scopeLvl').textContent=zoomLvl===2?'ZOOM 2X':'ZOOM 1X';document.body.classList.toggle('sc',sc);gun.visible=(wp=='rifle'||wp=='m4')&&!sc&&hp>0;AKV.visible=wp!='m4';M4V.visible=wp=='m4';fl.position.z=wp=='m4'?-.95:-.78;SNP.visible=wp=='sniper'&&!sc&&hp>0;PST.visible=wp=='pistol'&&!sc&&hp>0;KN.visible=wp=='knife'&&hp>0;animLH(reload>0&&(wp=='rifle'||wp=='m4')?1-reload/WP[wp].rl:-1);animLP(reload>0&&wp=='pistol'?1-reload/WP.pistol.rl:-1)
  gy+=(yaw-gy)*Math.min(1,dt*9);gx+=(pitch-gx)*Math.min(1,dt*9);const ry=cl(gy-yaw,-.07,.07)*.5,rx=cl(gx-pitch,-.07,.07)*.5;
@@ -2294,14 +2390,14 @@ function tryPickup(){
  if(d.type==='pistol')setPistolSkin(d.skin||'usp');
  triggerDraw(wp);S.remove(d.mesh);drops.splice(drops.indexOf(d),1);msg('Đã nhặt '+wNm(d.type,d.skin),900);
 }
-function rgReset(b){b.ly=null;b.lastRY=null;b.vyaw=null;if(b.ub)b.ub.rotation.y=0;b.rg=0;b.rv=null;b.fh=0;b.sn=0;[b.aL,b.aR,b.lL,b.lR].forEach(o=>{if(o)o.rotation.z=0});b.rotation.z=0}
+function rgReset(b){b.ly=null;b.lastRY=null;b.vyaw=null;b.pc=0;resetUB(b);b.rg=0;b.rv=null;b.fh=0;b.sn=0;[b.aL,b.aR,b.lL,b.lR].forEach(o=>{if(o)o.rotation.z=0});b.rotation.z=0}
 // xác ragdoll: bị văng theo hướng đạn (AWP văng mạnh), va tường/vật cản, tay chân vung vẩy theo lò xo
 function corpseStep(b,dt){
  if(!b.tos)tossBotGun(b,false);
  if(b.akm)b.akm.visible=false;if(b.m4m)b.m4m.visible=false;if(b.awm)b.awm.visible=false;if(b.psm)b.psm.visible=false;if(b.kn)b.kn.visible=false;
  if(b.fall==null)b.fall=0;
  if(!b.rg){b.rg=1;
-  if(b.ub)b.ub.rotation.y=0;if(b.vyaw!=null)b.rotation.y=b.vyaw;
+  resetUB(b);if(b.vyaw!=null)b.rotation.y=b.vyaw;
   if(!b.rv)b.rv=new THREE.Vector3(rnd(-.5,.5),0,rnd(-.5,.5));
   b.rvy=b.rvy||1.2;b.fh=0;const v0=b.rv.length();b.ryaw=v0>.4?Math.atan2(-b.rv.x,-b.rv.z):b.rotation.y;
   b.lb=[b.aL,b.aR,b.lL,b.lR].map((o,i)=>o?{o,x:o.rotation.x,z:o.rotation.z,vx:rnd(-1,1)*(5+v0*1.2),vz:rnd(-1,1)*(5+v0*1.2),rx:[.55,.4,.2,-.15][i],rz:[.55,-.6,.2,-.25][i]}:null)}
@@ -2556,7 +2652,7 @@ body.tedit #tScope,body.tedit #tPick{visibility:visible!important}
  const canAct=()=>play&&!bm&&!cfgOpen;
  let editing=false;
  const setMove=(nx,ny)=>{const t=.33;keys[CFG.keys.fwd]=ny<-t?1:0;keys[CFG.keys.back]=ny>t?1:0;keys[CFG.keys.left]=nx<-t?1:0;keys[CFG.keys.right]=nx>t?1:0};
- const rotView=(dx,dy)=>{if(!canAct())return;const sm=(ads&&wp=='sniper')?CFG.sens*CFG.zsens:CFG.sens,k=.0042*sm*(C.fov/75)*TC.sens;yaw-=dx*k;pitch=cl(pitch-dy*k*(CFG.invY?-1:1),-1.4,1.4)};
+ const rotView=(dx,dy)=>{if(!canAct())return;const sm=(ads&&wp=='sniper')?CFG.sens*CFG.zsens:CFG.sens,k=.0042*sm*(C.fov/75)*TC.sens;yaw-=dx*k;pitch=cl(pitch-dy*k*(CFG.invY?-1:1),-1.047,1.4)};
  // theo dõi mọi ngón tay để không bao giờ bị "dính" nút
  const held=new Map(),releaseAll=()=>{[...held.values()].forEach(f=>f());held.clear()};
  const rel=e=>{const f=held.get(e.pointerId);if(f){held.delete(e.pointerId);f()}};
